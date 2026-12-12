@@ -15,6 +15,9 @@ import { awardReputation, REPUTATION_REWARDS } from '../../../server/reputation/
 import { createNotification } from '../../../server/notifications/notificationService';
 import { isUploadRateLimited } from '../../../server/security/rateLimiter';
 import { getProgramBySlug } from '../../../server/repositories/catalogRepository';
+import { getLocalUploadsDir } from '../../../server/storage/storage';
+import { convertOfficeFileWithNativeEngine } from '../../../server/pdf/officePreview';
+import path from 'node:path';
 import type { Resource, ResourceCategory, SharedResourceTarget } from '../../../types';
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -183,6 +186,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const created = await createResource(newResource);
     const resourceId = created._id?.toString() || '';
+
+    // Pre-generate pixel-accurate PDF preview in background for Office files (.pptx, .ppt, .docx, .doc)
+    if (['pptx', 'ppt', 'docx', 'doc'].includes(fileValidation.extension.toLowerCase())) {
+      const uploadsDir = getLocalUploadsDir();
+      const inputPath = path.join(uploadsDir, storageKey);
+      const safeId = resourceId.replace(/[^a-zA-Z0-9_-]/g, '');
+      const outputPdfPath = path.join(path.dirname(uploadsDir), 'previews', `${safeId}.pdf`);
+      convertOfficeFileWithNativeEngine(inputPath, outputPdfPath, fileValidation.extension).catch(() => {});
+    }
 
     // 11. Award reputation points for verified upload (+10 points)
     await awardReputation(user.id, REPUTATION_REWARDS.UPLOAD_APPROVED, 'upload_approved', resourceId);

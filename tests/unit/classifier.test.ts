@@ -1,13 +1,26 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { classifyAcademicFile } from '../../src/server/classifier/academicClassifier';
 import {
   createResource,
   getResourceById,
   updateResource,
+  readLocalResources,
+  writeLocalResources,
 } from '../../src/server/repositories/resourceRepository';
 import { getDb } from '../../src/server/db/mongo';
+import type { Resource } from '../../src/types';
 
 describe('Automatic Academic File Classification & Reclassification', () => {
+  let originalResources: Resource[] = [];
+
+  beforeAll(() => {
+    originalResources = readLocalResources();
+  });
+
+  afterAll(() => {
+    writeLocalResources(originalResources);
+  });
+
   it('correctly classifies high-confidence structured filenames with exam year and category', () => {
     const filename = 'PU_BTECH_CSE_Sem2_DSA_PYQ_2024.pdf';
     const result = classifyAcademicFile(filename);

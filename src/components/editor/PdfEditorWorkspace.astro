@@ -1,0 +1,700 @@
+<!-- Unified Browser PDF Editor Workspace (lazy-initialized when PDF Editor tab is active) -->
+<div class="flex flex-col h-[78vh] min-h-[560px] rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] text-[#373B46] dark:text-[#E5E7EB] overflow-hidden">
+  <!-- Top Bar: Filename, Undo/Redo, Export -->
+  <div class="shrink-0 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#1C202B] px-3 sm:px-4 h-12 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2 min-w-0">
+      <button
+        id="editor-mobile-thumbs-btn"
+        type="button"
+        aria-label="Toggle page thumbnails"
+        title="Pages"
+        class="md:hidden h-8 w-8 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-center text-[#656873] dark:text-[#A1A1AA] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <span
+        id="editor-doc-title"
+        class="text-sm font-semibold truncate max-w-[160px] sm:max-w-xs"
+        title="Current Document"
+      >
+        Untitled Document.pdf
+      </span>
+      <span id="editor-autosave-status" class="hidden sm:inline text-[11px] text-[#656873] dark:text-[#A1A1AA]"></span>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        id="editor-undo-btn"
+        type="button"
+        disabled
+        aria-label="Undo"
+        title="Undo (Ctrl+Z)"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium disabled:opacity-40 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+      >
+        ↶ <span class="hidden sm:inline">Undo</span>
+      </button>
+      <button
+        id="editor-redo-btn"
+        type="button"
+        disabled
+        aria-label="Redo"
+        title="Redo (Ctrl+Y)"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium disabled:opacity-40 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+      >
+        ↷ <span class="hidden sm:inline">Redo</span>
+      </button>
+
+      <button
+        id="editor-export-open-btn"
+        type="button"
+        title="Export finished PDF"
+        class="h-8 px-3 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+      >
+        Export PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Word-Inspired Ribbon (Pages, Insert, Layout + Contextual Header & Footer) -->
+  <div class="shrink-0 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs">
+    <!-- Ribbon Tab Strip -->
+    <div class="px-3 sm:px-4 pt-1.5 flex items-center justify-between gap-2 border-b border-[#E9E5DC]/70 dark:border-[#343A48]/70">
+      <div class="flex items-center gap-1" role="tablist" aria-label="Editor Ribbon">
+        <button
+          type="button"
+          data-ribbon-tab="pages"
+          role="tab"
+          aria-selected="true"
+          class="editor-ribbon-tab px-3 py-1 rounded-t-md font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#F7F5EF] dark:bg-[#171923] border border-b-0 border-[#E9E5DC] dark:border-[#343A48] cursor-pointer"
+        >
+          Pages
+        </button>
+        <button
+          type="button"
+          data-ribbon-tab="insert"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab px-3 py-1 rounded-t-md font-medium text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB] cursor-pointer"
+        >
+          Insert
+        </button>
+        <button
+          type="button"
+          data-ribbon-tab="layout"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab px-3 py-1 rounded-t-md font-medium text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB] cursor-pointer"
+        >
+          Layout
+        </button>
+        <button
+          id="editor-hf-ribbon-tab"
+          type="button"
+          data-ribbon-tab="hf"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab hidden px-3 py-1 rounded-t-md font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 border border-b-0 border-[#4F46E5]/30 cursor-pointer"
+        >
+          Header &amp; Footer
+        </button>
+      </div>
+      <span id="editor-hf-context-badge" class="hidden text-[11px] font-medium text-[#4F46E5] dark:text-[#A5A0FF] truncate"></span>
+    </div>
+
+    <!-- Tab Panel: Pages (File + Page Ops) -->
+    <div data-ribbon-panel="pages" class="px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+      <!-- File Area -->
+      <div class="flex items-center gap-1.5 pr-2 border-r border-[#E9E5DC] dark:border-[#343A48]">
+        <button
+          id="editor-open-btn"
+          type="button"
+          title="Open a PDF from your device"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+        >
+          Open PDF
+        </button>
+        <button
+          id="editor-merge-btn"
+          type="button"
+          title="Insert pages from another PDF"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+        >
+          Insert PDF
+        </button>
+        <button
+          id="editor-split-open-btn"
+          type="button"
+          title="Export selected pages or a page range"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+        >
+          Split / Extract
+        </button>
+        <button
+          id="editor-discard-btn"
+          type="button"
+          title="Clear current document and autosave"
+          class="h-7 px-2 rounded-md text-[#656873] dark:text-[#A1A1AA] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+        >
+          Discard
+        </button>
+      </div>
+
+      <!-- Pages Area -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          id="editor-add-blank-btn"
+          type="button"
+          title="Insert a blank page after the active page"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+        >
+          + Blank Page
+        </button>
+        <button
+          id="editor-rotate-left-btn"
+          type="button"
+          aria-label="Rotate selected pages left 90 degrees"
+          title="Rotate Left 90°"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+        >
+          ↺ 90°
+        </button>
+        <button
+          id="editor-rotate-right-btn"
+          type="button"
+          aria-label="Rotate selected pages right 90 degrees"
+          title="Rotate Right 90°"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+        >
+          ↻ 90°
+        </button>
+        <button
+          id="editor-duplicate-btn"
+          type="button"
+          title="Duplicate active page"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+        >
+          Duplicate
+        </button>
+        <button
+          id="editor-delete-btn"
+          type="button"
+          title="Delete selected pages"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 cursor-pointer"
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Panel: Insert (Header, Footer, Page Numbers, Date) -->
+    <div data-ribbon-panel="insert" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+      <button
+        id="editor-insert-header-btn"
+        type="button"
+        title="Edit page header for the active section"
+        class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Edit Header
+      </button>
+      <button
+        id="editor-insert-footer-btn"
+        type="button"
+        title="Edit page footer for the active section"
+        class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Edit Footer
+      </button>
+
+      <div class="relative">
+        <button
+          id="editor-pn-gallery-btn"
+          type="button"
+          aria-expanded="false"
+          aria-haspopup="true"
+          class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer inline-flex items-center gap-1"
+        >
+          <span>Page Number</span>
+          <span class="text-[10px]">▾</span>
+        </button>
+        <div
+          id="editor-pn-gallery-menu"
+          class="hidden absolute left-0 top-8 z-50 w-56 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-lg p-1.5 space-y-1"
+        >
+          <div class="px-2 py-0.5 text-[10px] font-semibold uppercase text-[#656873] dark:text-[#A1A1AA]">Top of Page</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button type="button" data-pn-preset="header:left" class="pn-preset-btn px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] cursor-pointer">Top Left</button>
+            <button type="button" data-pn-preset="header:center" class="pn-preset-btn px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] cursor-pointer">Top Center</button>
+            <button type="button" data-pn-preset="header:right" class="pn-preset-btn px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] cursor-pointer">Top Right</button>
+          </div>
+          <div class="px-2 pt-1 text-[10px] font-semibold uppercase text-[#656873] dark:text-[#A1A1AA]">Bottom of Page</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button type="button" data-pn-preset="footer:left" class="pn-preset-btn px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] cursor-pointer">Bot Left</button>
+            <button type="button" data-pn-preset="footer:center" class="pn-preset-btn px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] cursor-pointer">Bot Center</button>
+            <button type="button" data-pn-preset="footer:right" class="pn-preset-btn px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] cursor-pointer">Bot Right</button>
+          </div>
+          <hr class="border-[#E9E5DC] dark:border-[#343A48]" />
+          <button
+            id="editor-pn-format-open-btn"
+            type="button"
+            class="w-full text-left px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-semibold text-[#4F46E5] dark:text-[#A5A0FF] cursor-pointer"
+          >
+            Format Page Numbers...
+          </button>
+        </div>
+      </div>
+
+      <button
+        id="editor-insert-date-btn"
+        type="button"
+        title="Insert current date field into active header/footer"
+        class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Date Field
+      </button>
+    </div>
+
+    <!-- Tab Panel: Layout (Section Breaks & Margins) -->
+    <div data-ribbon-panel="layout" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+      <button
+        id="editor-insert-section-btn"
+        type="button"
+        title="Start a new section at the active page"
+        class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Insert Section Break
+      </button>
+      <button
+        id="editor-remove-section-btn"
+        type="button"
+        title="Merge the active section into the previous section"
+        class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Remove Section Break
+      </button>
+
+      <div class="flex items-center gap-1.5 pl-2 border-l border-[#E9E5DC] dark:border-[#343A48]">
+        <label for="editor-margins-select" class="text-[#656873] dark:text-[#A1A1AA]">Margins:</label>
+        <select
+          id="editor-margins-select"
+          class="h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] text-xs"
+        >
+          <option value="54">Normal (54 pt)</option>
+          <option value="36">Narrow (36 pt)</option>
+          <option value="72">Wide (72 pt)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tab Panel: Contextual Header & Footer -->
+    <div data-ribbon-panel="hf" class="hidden px-3 sm:px-4 py-2 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="hf-close-btn"
+          type="button"
+          title="Close Header & Footer edit mode (Esc)"
+          class="h-7 px-2.5 rounded-md bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold cursor-pointer"
+        >
+          Close Header &amp; Footer
+        </button>
+
+        <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+          <input id="hf-diff-first" type="checkbox" />
+          <span>Different First Page</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+          <input id="hf-diff-odd-even" type="checkbox" />
+          <span>Different Odd &amp; Even</span>
+        </label>
+        <label id="hf-link-prev-wrap" class="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+          <input id="hf-link-prev" type="checkbox" />
+          <span>Link to Previous</span>
+        </label>
+
+        <div class="flex items-center gap-1">
+          <label for="hf-distance-input" class="text-[#656873] dark:text-[#A1A1AA]">Edge (pt):</label>
+          <input
+            id="hf-distance-input"
+            type="number"
+            min="8"
+            max="144"
+            value="24"
+            class="w-16 h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]"
+          />
+        </div>
+
+        <div class="flex items-center gap-1 pl-2 border-l border-[#E9E5DC] dark:border-[#343A48]">
+          <button type="button" id="hf-insert-page-btn" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">+ Page #</button>
+          <button type="button" id="hf-insert-pages-btn" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">+ Total</button>
+          <button type="button" id="hf-insert-date-btn" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">+ Date</button>
+          <button type="button" id="hf-insert-image-btn" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">+ Logo</button>
+          <input id="hf-insert-image-input" type="file" accept="image/png,image/jpeg" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Desktop/Tablet Zone Editor -->
+      <div class="hidden sm:flex flex-wrap items-center gap-2 pt-1 border-t border-[#E9E5DC]/60 dark:border-[#343A48]/60">
+        <div class="inline-flex rounded-md border border-[#E9E5DC] dark:border-[#343A48] overflow-hidden">
+          <button type="button" data-hf-zone-btn="left" class="hf-zone-btn px-2 py-1 bg-[#4F46E5] text-white font-semibold cursor-pointer">Left</button>
+          <button type="button" data-hf-zone-btn="center" class="hf-zone-btn px-2 py-1 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Center</button>
+          <button type="button" data-hf-zone-btn="right" class="hf-zone-btn px-2 py-1 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Right</button>
+        </div>
+
+        <input
+          id="hf-zone-text-input"
+          type="text"
+          placeholder="Type header/footer text for selected zone..."
+          class="flex-1 min-w-[200px] h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+        />
+
+        <select id="hf-font-family" aria-label="Font family" class="h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+          <option value="Helvetica">Helvetica</option>
+          <option value="Times-Roman">Times Roman</option>
+          <option value="Courier">Courier</option>
+          <option value="Inter">Inter (Sans)</option>
+          <option value="Noto Serif">Noto Serif</option>
+          <option value="JetBrains Mono">JetBrains Mono</option>
+        </select>
+
+        <input
+          id="hf-font-size"
+          type="number"
+          min="6"
+          max="28"
+          value="10"
+          aria-label="Font size"
+          class="w-14 h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]"
+        />
+
+        <button type="button" id="hf-bold-btn" aria-pressed="false" title="Bold" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] font-bold cursor-pointer">B</button>
+        <button type="button" id="hf-italic-btn" aria-pressed="false" title="Italic" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] italic cursor-pointer">I</button>
+        <button type="button" id="hf-underline-btn" aria-pressed="false" title="Underline" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] underline cursor-pointer">U</button>
+        <button type="button" id="hf-strike-btn" aria-pressed="false" title="Strikethrough" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] line-through cursor-pointer">S</button>
+        <input id="hf-color-input" type="color" value="#373B46" aria-label="Text color" class="h-7 w-8 p-0.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-transparent cursor-pointer" />
+      </div>
+
+      <!-- Mobile Note -->
+      <p class="sm:hidden text-[11px] text-[#656873] dark:text-[#A1A1AA]">
+        Header &amp; Footer zone text editing is available on tablet and desktop. On mobile, use Insert → Page Number to configure numbering.
+      </p>
+    </div>
+
+    <input id="editor-open-input" type="file" accept="application/pdf,.pdf" class="hidden" />
+    <input id="editor-merge-input" type="file" accept="application/pdf,.pdf" class="hidden" />
+  </div>
+
+  <!-- Overlap / Collision Warning Banner -->
+  <div id="editor-overlap-warning" class="hidden shrink-0 px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
+    <span id="editor-overlap-warning-text"></span>
+  </div>
+
+  <!-- Restore Session Banner -->
+  <div id="editor-restore-banner" class="hidden shrink-0 px-4 py-2 bg-[#F0EEE7] dark:bg-[#2B3140] border-b border-[#E9E5DC] dark:border-[#343A48] flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span>An unsaved editing session was found in your browser.</span>
+    <div class="flex items-center gap-2">
+      <button id="editor-restore-btn" type="button" class="px-3 py-1 rounded-md bg-[#4F46E5] text-white font-semibold cursor-pointer">
+        Restore previous session
+      </button>
+      <button id="editor-restore-discard-btn" type="button" class="px-3 py-1 rounded-md border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+        Discard
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading Progress Bar -->
+  <div id="editor-loading-wrap" class="hidden shrink-0 px-4 py-1.5 bg-[#FCFBF8] dark:bg-[#242936] border-b border-[#E9E5DC] dark:border-[#343A48] text-xs flex items-center gap-2">
+    <span class="w-3 h-3 rounded-full border-2 border-[#4F46E5] border-t-transparent animate-spin"></span>
+    <span id="editor-loading-text">Loading PDF...</span>
+  </div>
+
+  <!-- Main Workspace: Thumbnail Sidebar + Center Canvas -->
+  <div class="flex-1 min-h-0 flex relative">
+    <aside
+      id="editor-sidebar-drawer"
+      aria-label="Page thumbnails"
+      class="fixed md:static inset-y-0 left-0 z-40 w-56 md:w-52 shrink-0 border-r border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#1C202B] flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200"
+    >
+      <div class="px-3 py-2 border-b border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-between text-xs font-semibold text-[#656873] dark:text-[#A1A1AA]">
+        <span>Pages</span>
+        <button
+          id="editor-mobile-thumbs-close"
+          type="button"
+          aria-label="Close thumbnails"
+          class="md:hidden text-sm px-1.5 py-0.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
+        >
+          ✕
+        </button>
+      </div>
+      <div
+        id="editor-thumb-list"
+        role="listbox"
+        aria-multiselectable="true"
+        class="flex-1 overflow-y-auto p-2.5 space-y-2.5"
+      ></div>
+    </aside>
+
+    <!-- Center Document Viewport -->
+    <div
+      id="editor-canvas-viewport"
+      class="flex-1 overflow-auto p-6 flex flex-col items-center relative"
+    >
+      <div
+        id="editor-empty-state"
+        class="my-auto max-w-md w-full p-8 rounded-2xl border-2 border-dashed border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-center space-y-4"
+      >
+        <h2 class="text-lg font-semibold">Open a PDF to start editing</h2>
+        <p class="text-xs text-[#656873] dark:text-[#A1A1AA] leading-relaxed">
+          Drag and drop a PDF file anywhere here, choose a file from your device, or start with a blank page. All editing runs locally in your browser.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button
+            id="editor-empty-open-btn"
+            type="button"
+            class="h-9 px-4 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white text-xs font-semibold cursor-pointer"
+          >
+            Choose PDF File
+          </button>
+          <button
+            id="editor-empty-blank-btn"
+            type="button"
+            class="h-9 px-4 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-xs font-semibold cursor-pointer"
+          >
+            Start Blank Page
+          </button>
+        </div>
+      </div>
+
+      <div id="editor-pages-container" class="hidden flex flex-col items-center gap-6 pb-10"></div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="shrink-0 border-t border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#1C202B] px-4 h-9 flex items-center justify-between text-xs text-[#656873] dark:text-[#A1A1AA]">
+    <div class="flex items-center gap-3 min-w-0">
+      <span id="editor-page-status">No pages</span>
+      <span id="editor-section-status" class="hidden sm:inline font-medium text-[#373B46] dark:text-[#E5E7EB]"></span>
+      <span id="editor-selection-status" class="text-[#4F46E5] dark:text-[#A5A0FF] font-medium truncate"></span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button
+        id="editor-zoom-out-btn"
+        type="button"
+        aria-label="Zoom out"
+        title="Zoom out"
+        class="h-6 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+      >
+        −
+      </button>
+      <span id="editor-zoom-label" class="w-11 text-center font-medium text-[#373B46] dark:text-[#E5E7EB]">100%</span>
+      <button
+        id="editor-zoom-in-btn"
+        type="button"
+        aria-label="Zoom in"
+        title="Zoom in"
+        class="h-6 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+      >
+        +
+      </button>
+      <button
+        id="editor-fit-width-btn"
+        type="button"
+        title="Fit page width"
+        class="h-6 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer"
+      >
+        Fit Width
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Drag & Drop Overlay -->
+<div id="editor-drop-overlay" class="hidden fixed inset-0 z-50 bg-[#171923]/60 backdrop-blur-xs flex items-center justify-center p-4 pointer-events-none">
+  <div class="px-8 py-6 rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border-2 border-dashed border-[#4F46E5] text-sm font-semibold">
+    Drop PDF file to open in editor
+  </div>
+</div>
+
+<!-- Toast Alert -->
+<div
+  id="editor-toast"
+  role="status"
+  aria-live="polite"
+  class="hidden fixed bottom-12 right-4 z-50 max-w-sm px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium"
+></div>
+
+<!-- Password Unlock Modal -->
+<div id="editor-password-modal" class="hidden fixed inset-0 z-50 bg-[#171923]/60 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] p-5 space-y-4 shadow-xl">
+    <h2 class="text-base font-semibold">Unlock Protected PDF</h2>
+    <p id="editor-password-error" class="hidden text-xs text-[#656873] dark:text-[#A1A1AA]"></p>
+    <form id="editor-password-form" class="space-y-3">
+      <input
+        id="editor-password-input"
+        type="password"
+        required
+        placeholder="Enter PDF password"
+        class="w-full h-9 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] text-xs focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+      />
+      <div class="flex justify-end gap-2 text-xs">
+        <button id="editor-password-cancel" type="button" class="h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+          Cancel
+        </button>
+        <button type="submit" class="h-8 px-4 rounded-lg bg-[#4F46E5] text-white font-semibold cursor-pointer">
+          Unlock
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Export / Split Modal -->
+<div id="editor-export-modal" class="hidden fixed inset-0 z-50 bg-[#171923]/60 flex items-center justify-center p-4">
+  <div class="w-full max-w-md rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] p-5 space-y-4 shadow-xl text-xs">
+    <h2 class="text-base font-semibold">Export PDF</h2>
+    <form id="editor-export-form" class="space-y-3.5">
+      <div class="space-y-1.5">
+        <span class="block font-semibold">Pages to Export</span>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="export-scope-all" type="radio" name="exportScope" value="all" checked />
+          <span>Entire document</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="export-scope-selected" type="radio" name="exportScope" value="selected" />
+          <span>Selected pages only (Split)</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="export-scope-range" type="radio" name="exportScope" value="range" />
+          <span>Custom range (e.g. 1-3, 5)</span>
+        </label>
+        <input
+          id="export-range-input"
+          type="text"
+          disabled
+          placeholder="1-3, 5"
+          class="w-full h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] disabled:opacity-50"
+        />
+      </div>
+
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input id="export-compress-input" type="checkbox" checked />
+        <span>Compress PDF structure (object streams)</span>
+      </label>
+
+      <div>
+        <label for="export-filename-input" class="block font-semibold mb-1">File Name</label>
+        <input
+          id="export-filename-input"
+          type="text"
+          required
+          value="document_edited.pdf"
+          class="w-full h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="export-cancel-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+          Cancel
+        </button>
+        <button id="export-confirm-btn" type="submit" class="h-8 px-4 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold cursor-pointer">
+          Download PDF
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Page Number Format Modal -->
+<div id="editor-pn-modal" class="hidden fixed inset-0 z-50 bg-[#171923]/60 flex items-center justify-center p-4">
+  <div class="w-full max-w-md rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] p-5 space-y-4 shadow-xl text-xs">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold">Page Number Format</h2>
+      <span id="pn-section-badge" class="px-2 py-0.5 rounded bg-[#F0EEE7] dark:bg-[#2B3140] font-medium">Section 1</span>
+    </div>
+    <form id="editor-pn-form" class="space-y-3">
+      <label class="flex items-center gap-2 font-semibold cursor-pointer">
+        <input id="pn-enabled" type="checkbox" />
+        <span>Show page numbers in this section</span>
+      </label>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="pn-format" class="block font-semibold mb-1">Number format</label>
+          <select id="pn-format" class="w-full h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+            <option value="decimal">1, 2, 3, ...</option>
+            <option value="lowerRoman">i, ii, iii, ...</option>
+            <option value="upperRoman">I, II, III, ...</option>
+            <option value="lowerAlpha">a, b, c, ...</option>
+            <option value="upperAlpha">A, B, C, ...</option>
+          </select>
+        </div>
+        <div>
+          <label for="pn-position" class="block font-semibold mb-1">Position</label>
+          <select id="pn-position" class="w-full h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+            <option value="footer">Footer (Bottom)</option>
+            <option value="header">Header (Top)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="pn-align" class="block font-semibold mb-1">Alignment</label>
+          <select id="pn-align" class="w-full h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+        <div>
+          <label for="pn-template" class="block font-semibold mb-1">Template</label>
+          <input
+            id="pn-template"
+            type="text"
+            value="{page}"
+            placeholder="{page} or Page {page} of {sectionPages}"
+            class="w-full h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1 border-t border-[#E9E5DC] dark:border-[#343A48]">
+        <label id="pn-continue-wrap" class="flex items-center gap-2 cursor-pointer">
+          <input id="pn-continue" type="checkbox" />
+          <span>Continue from previous section</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <label for="pn-start-at" class="font-semibold">Start at:</label>
+          <input
+            id="pn-start-at"
+            type="number"
+            min="1"
+            max="9999"
+            value="1"
+            class="w-24 h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]"
+          />
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="pn-hide-first" type="checkbox" />
+          <span>Hide number on first page of this section</span>
+        </label>
+      </div>
+
+      <div class="p-2.5 rounded-lg bg-[#F0EEE7] dark:bg-[#2B3140] flex items-center justify-between">
+        <span class="font-semibold text-[#656873] dark:text-[#A1A1AA]">Preview (first 3 pages):</span>
+        <span id="pn-live-preview" class="font-semibold text-[#4F46E5] dark:text-[#A5A0FF]">1, 2, 3</span>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="pn-cancel-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">
+          Cancel
+        </button>
+        <button id="pn-apply-btn" type="submit" class="h-8 px-4 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold cursor-pointer">
+          Apply
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

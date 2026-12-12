@@ -35,15 +35,15 @@ const fileExt = (resource.fileExtension || 'pdf').toUpperCase();
 const id = resource._id?.toString() || '';
 ---
 
-<article class="group relative flex flex-col justify-between p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700/60 transition-all duration-200">
-  <div>
+<article class="group relative flex flex-col justify-between min-w-0 overflow-hidden p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700/60 transition-all duration-200">
+  <div class="min-w-0">
     <!-- Top Bar: Category badge & File Type Pill -->
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <span class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}`}>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <span class={`inline-flex items-center max-w-full truncate px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}`}>
         {resource.category}
       </span>
-      <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-200/50 dark:border-slate-700/50">
-        <svg class="w-3.5 h-3.5 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
+      <span class="inline-flex items-center gap-1 shrink-0 text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-200/50 dark:border-slate-700/50">
+        <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
           <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd" />
         </svg>
         {fileExt} • {formatBytes(resource.fileSizeBytes)}
@@ -51,7 +51,7 @@ const id = resource._id?.toString() || '';
     </div>
 
     <!-- Title -->
-    <h3 class="text-base font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mb-2">
+    <h3 class="text-base font-bold text-slate-900 dark:text-white line-clamp-2 break-words group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mb-2">
       <a href={`/resources/${id}`} class="focus:outline-none focus:underline">
         {resource.title}
       </a>
@@ -59,7 +59,7 @@ const id = resource._id?.toString() || '';
 
     <!-- Description (if any) -->
     {resource.description && (
-      <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-3 leading-relaxed">
+      <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 break-words mb-3 leading-relaxed">
         {resource.description}
       </p>
     )}
@@ -85,19 +85,26 @@ const id = resource._id?.toString() || '';
   </div>
 
   <!-- Footer: Contributor Attribution, Download Count & Actions -->
-  <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
-    <div class="flex flex-col">
+  <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-col min-w-0">
       <span class="text-slate-400 dark:text-slate-500 text-[10px]">Contributed by</span>
       <span class="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[120px]">{resource.contributorName}</span>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5 shrink-0">
       <span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400" title={`${resource.downloadCount} downloads`}>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
         <span>{resource.downloadCount}</span>
       </span>
+
+      <a
+        href={`/resources/${id}`}
+        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <span>View</span>
+      </a>
 
       <a
         href={`/api/resources/${id}/download`}

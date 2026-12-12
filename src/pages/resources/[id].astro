@@ -42,6 +42,41 @@ const programName = resourceProg?.shortName || resourceProg?.name || progSlug.to
 const branchName = resourceBranch?.shortName || resourceBranch?.name || (branchSlug ? branchSlug.toUpperCase() : '');
 const programHref = branchSlug ? `/programs/${progSlug}/${branchSlug}` : `/programs/${progSlug}`;
 
+// Fetch all approved resources in the same subject & semester for in-preview chapter/document switching
+const subjectRes = resource.subjectId
+  ? await searchResources({
+      status: 'approved',
+      programId: progSlug,
+      branchId: branchSlug,
+      academicTermId: resource.academicTermId,
+      subjectId: resource.subjectId,
+      limit: 50,
+    })
+  : { resources: [resource] };
+
+const subjectDocsRaw = [...subjectRes.resources];
+if (!subjectDocsRaw.some((r) => r._id?.toString() === id)) {
+  subjectDocsRaw.unshift(resource);
+}
+subjectDocsRaw.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
+
+const subjectDocs = subjectDocsRaw.map((r) => {
+  const rid = r._id?.toString() || '';
+  const ext = (r.fileExtension || 'pdf').toLowerCase();
+  return {
+    id: rid,
+    title: r.title,
+    category: r.category,
+    ext,
+    isImage: ['jpg', 'jpeg', 'png', 'webp'].includes(ext),
+    previewUrl: `/api/resources/${rid}/preview`,
+    downloadUrl: `/api/resources/${rid}/download`,
+    filename: r.originalFilename || `${r.title}.${ext}`,
+    sizeLabel: formatBytes(r.fileSizeBytes),
+  };
+});
+const currentDocIdx = Math.max(0, subjectDocs.findIndex((d) => d.id === id));
+
 // Fetch related resources in the same program/branch
 const relatedRes = await searchResources({
   status: 'approved',
@@ -90,29 +125,71 @@ const resourceUrl = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).
       </nav>
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#373B46] dark:text-[#E5E7EB]">
-          {subjectDisplay} <span class="text-[#656873] dark:text-[#A1A1AA] font-normal">— {resource.title}</span>
+          {subjectDisplay} <span id="resource-doc-title" class="text-[#656873] dark:text-[#A1A1AA] font-normal">— {resource.title}</span>
         </h1>
       </div>
     </div>
 
+    <!-- Subject Chapter / Document Switcher (stays inside preview window) -->
+    {subjectDocs.length > 1 && (
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-xs">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="px-2 py-0.5 rounded-md bg-[#F0EEE7] dark:bg-[#2B3140] text-[#4F46E5] dark:text-[#A5A0FF] font-semibold shrink-0" id="chapter-counter">
+            {currentDocIdx + 1} / {subjectDocs.length}
+          </span>
+          <select
+            id="chapter-select"
+            aria-label="Switch chapter or document in this subject"
+            class="min-w-0 flex-1 max-w-md h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#1C202B] text-[#373B46] dark:text-[#E5E7EB] font-medium truncate focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+          >
+            {subjectDocs.map((doc, idx) => (
+              <option value={doc.id} selected={idx === currentDocIdx}>
+                {idx + 1}. {doc.title} ({doc.category})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="chapter-prev-btn"
+            type="button"
+            disabled={currentDocIdx <= 0}
+            class="h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#1C202B] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            ‹ Prev
+          </button>
+          <button
+            id="chapter-next-btn"
+            type="button"
+            disabled={currentDocIdx >= subjectDocs.length - 1}
+            class="h-8 px-3 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            Next ›
+          </button>
+        </div>
+      </div>
+    )}
+
+    <script id="subject-docs-data" type="application/json" set:html={JSON.stringify({ docs: subjectDocs, currentIndex: currentDocIdx })} />
+
     <!-- Integrated Document Reader (Front & Center) -->
     <section>
-      {isImage ? (
-        <div class="rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] p-4 flex justify-center">
-          <img
-            src={`/api/resources/${id}/preview`}
-            alt={resource.title}
-            class="max-h-[75vh] w-auto rounded-lg"
-          />
-        </div>
-      ) : (
+      <div id="image-preview-wrap" class={`${isImage ? '' : 'hidden '}rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] p-4 flex justify-center`}>
+        <img
+          id="image-preview-img"
+          src={isImage ? `/api/resources/${id}/preview` : ''}
+          alt={resource.title}
+          class="max-h-[75vh] w-auto rounded-lg"
+        />
+      </div>
+      <div id="pdf-preview-wrap" class={isImage ? 'hidden' : ''}>
         <PdfReader
-          previewUrl={`/api/resources/${id}/preview`}
+          previewUrl={isImage ? '' : `/api/resources/${id}/preview`}
           title={resource.title}
           resourceId={id}
           userId={currentUser?.id || 'guest'}
         />
-      )}
+      </div>
     </section>
 
     <!-- Document Details & Actions (Below Preview) -->
@@ -131,7 +208,7 @@ const resourceUrl = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).
         </span>
       </div>
 
-      <h2 class="text-lg font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+      <h2 id="resource-detail-title" class="text-lg font-semibold text-[#373B46] dark:text-[#E5E7EB]">
         {resource.title}
       </h2>
 
@@ -183,6 +260,7 @@ const resourceUrl = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).
       <!-- Action Buttons: Download & Save -->
       <div class="pt-4 border-t border-[#E9E5DC] dark:border-[#343A48] flex flex-wrap items-center gap-3">
         <a
+          id="resource-download-btn"
           href={`/api/resources/${id}/download`}
           download={resource.originalFilename || `${resource.title}.${resource.fileExtension || 'pdf'}`}
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
@@ -190,7 +268,7 @@ const resourceUrl = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          <span>Download ({resource.originalFilename || `${resource.title}.pdf`})</span>
+          <span id="resource-download-label">Download ({resource.originalFilename || `${resource.title}.pdf`})</span>
         </a>
 
         <button
@@ -247,4 +325,85 @@ const resourceUrl = new URL(Astro.url.pathname, Astro.site || Astro.url.origin).
   })} />
 
   <Footer slot="footer" />
+
+  <script>
+    const dataEl = document.getElementById('subject-docs-data');
+    if (dataEl?.textContent) {
+      try {
+        const payload = JSON.parse(dataEl.textContent) as {
+          docs: Array<{
+            id: string;
+            title: string;
+            category: string;
+            ext: string;
+            isImage: boolean;
+            previewUrl: string;
+            downloadUrl: string;
+            filename: string;
+          }>;
+          currentIndex: number;
+        };
+
+        const docs = payload.docs || [];
+        let activeIdx = payload.currentIndex || 0;
+
+        const prevBtn = document.getElementById('chapter-prev-btn') as HTMLButtonElement | null;
+        const nextBtn = document.getElementById('chapter-next-btn') as HTMLButtonElement | null;
+        const selectEl = document.getElementById('chapter-select') as HTMLSelectElement | null;
+        const counterEl = document.getElementById('chapter-counter');
+        const headerTitleEl = document.getElementById('resource-doc-title');
+        const detailTitleEl = document.getElementById('resource-detail-title');
+        const dlBtn = document.getElementById('resource-download-btn') as HTMLAnchorElement | null;
+        const dlLabel = document.getElementById('resource-download-label');
+        const imgWrap = document.getElementById('image-preview-wrap');
+        const imgEl = document.getElementById('image-preview-img') as HTMLImageElement | null;
+        const pdfWrap = document.getElementById('pdf-preview-wrap');
+
+        function switchToDoc(nextIdx: number) {
+          if (nextIdx < 0 || nextIdx >= docs.length) return;
+          activeIdx = nextIdx;
+          const doc = docs[activeIdx];
+          if (!doc) return;
+
+          if (counterEl) counterEl.textContent = `${activeIdx + 1} / ${docs.length}`;
+          if (selectEl) selectEl.value = doc.id;
+          if (prevBtn) prevBtn.disabled = activeIdx <= 0;
+          if (nextBtn) nextBtn.disabled = activeIdx >= docs.length - 1;
+          if (headerTitleEl) headerTitleEl.textContent = `— ${doc.title}`;
+          if (detailTitleEl) detailTitleEl.textContent = doc.title;
+          if (dlBtn) {
+            dlBtn.href = doc.downloadUrl;
+            dlBtn.setAttribute('download', doc.filename);
+          }
+          if (dlLabel) dlLabel.textContent = `Download (${doc.filename})`;
+
+          if (doc.isImage) {
+            pdfWrap?.classList.add('hidden');
+            imgWrap?.classList.remove('hidden');
+            if (imgEl) {
+              imgEl.src = doc.previewUrl;
+              imgEl.alt = doc.title;
+            }
+          } else {
+            imgWrap?.classList.add('hidden');
+            pdfWrap?.classList.remove('hidden');
+            if (typeof (window as any).__sbPdfReaderLoad === 'function') {
+              (window as any).__sbPdfReaderLoad(doc.previewUrl, doc.id);
+            }
+          }
+
+          try {
+            window.history.replaceState(null, '', `/resources/${encodeURIComponent(doc.id)}`);
+          } catch {}
+        }
+
+        prevBtn?.addEventListener('click', () => switchToDoc(activeIdx - 1));
+        nextBtn?.addEventListener('click', () => switchToDoc(activeIdx + 1));
+        selectEl?.addEventListener('change', () => {
+          const idx = docs.findIndex((d) => d.id === selectEl.value);
+          if (idx !== -1) switchToDoc(idx);
+        });
+      } catch {}
+    }
+  </script>
 </Layout>

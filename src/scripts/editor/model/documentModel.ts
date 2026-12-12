@@ -1,0 +1,235 @@
+import type { EditorDocument, Page, PageRotation, Section, SourceFileMeta } from './types';
+import {
+  DEFAULT_MARGINS,
+  createDefaultHeaderFooterConfig,
+  createDefaultNumberingConfig,
+  createDefaultSection,
+  reconcileSections,
+} from './sections';
+
+export const CURRENT_DOC_VERSION = 2;
+export const DEFAULT_A4_WIDTH = 595.28;
+export const DEFAULT_A4_HEIGHT = 841.89;
+
+export function createPageId(seed?: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `pg-${crypto.randomUUID()}`;
+  }
+  return `pg-${Date.now()}-${Math.random().toString(36).slice(2, 9)}${seed ? `-${seed}` : ''}`;
+}
+
+export function createEmptyDocument(title = 'Untitled Document.pdf'): EditorDocument {
+  const firstPage: Page = {
+    id: createPageId('init'),
+    source: { type: 'blank' },
+    width: DEFAULT_A4_WIDTH,
+    height: DEFAULT_A4_HEIGHT,
+    rotation: 0,
+  };
+  return {
+    version: CURRENT_DOC_VERSION,
+    id: `doc-${Date.now()}`,
+    title,
+    sourceFiles: [],
+    assets: {},
+    defaultMargins: { ...DEFAULT_MARGINS },
+    pages: [firstPage],
+    sections: [createDefaultSection(firstPage.id)],
+    objects: [],
+  };
+}
+
+export function createDocumentFromSource(
+  sourceMeta: SourceFileMeta,
+  pageDimensions: Array<{ width: number; height: number; rotation: PageRotation }>
+): EditorDocument {
+  const pages: Page[] = pageDimensions.map((dim, idx) => ({
+    id: createPageId(String(idx)),
+    source: { type: 'pdf', fileId: sourceMeta.id, pageIndex: idx },
+    width: dim.width || DEFAULT_A4_WIDTH,
+    height: dim.height || DEFAULT_A4_HEIGHT,
+    rotation: dim.rotation,
+  }));
+
+  const firstPageId = pages[0]?.id || '';
+  return {
+    version: CURRENT_DOC_VERSION,
+    id: `doc-${Date.now()}`,
+    title: sourceMeta.name,
+    sourceFiles: [sourceMeta],
+    assets: {},
+    defaultMargins: { ...DEFAULT_MARGINS },
+    pages,
+    sections: firstPageId ? [createDefaultSection(firstPageId)] : [],
+    objects: [],
+  };
+}
+
+export function normalizeRotation(deg: number): PageRotation {
+  const mod = ((deg % 360) + 360) % 360;
+  if (mod === 90 || mod === 180 || mod === 270) return mod;
+  return 0;
+}
+
+export function syncDefaultSectionStart(doc: EditorDocument): EditorDocument {
+  return reconcileSections(doc);
+}
+
+/**
+ * Migrates a Phase 1 (unversioned or v1) EditorDocument to Phase 2 (v2).
+ * Ensures every section has complete header, footer, and numbering configs,
+ * and initializes `assets` and `defaultMargins`.
+ */
+export function migrateDocument(raw: Partial<EditorDocument> & { id: string; title: string; pages: Page[] }): EditorDocument {
+  const firstPageId = raw.pages[0]?.id ?? '';
+  const rawSections = Array.isArray(raw.sections) ? raw.sections : [];
+
+  const migratedSections: Section[] =
+    rawSections.length > 0
+      ? rawSections.map((sec, idx) => {
+          const partial = sec as Partial<Section>;
+          return {
+            id: partial.id || `sec-${idx}`,
+            startPageId: partial.startPageId || firstPageId,
+            ...(partial.pageSize ? { pageSize: { ...partial.pageSize } } : {}),
+            ...(partial.orientation ? { orientation: partial.orientation } : {}),
+            ...(partial.margins ? { margins: { ...partial.margins } } : {}),
+            header: partial.header
+              ? {
+                  ...createDefaultHeaderFooterConfig(idx > 0 ? Boolean(partial.header.linkToPrevious) : false),
+                  ...partial.header,
+                  content: {
+                    default: partial.header.content?.default ?? { left: [], center: [], right: [] },
+                    ...(partial.header.content?.first ? { first: partial.header.content.first } : {}),
+                    ...(partial.header.content?.odd ? { odd: partial.header.content.odd } : {}),
+                    ...(partial.header.content?.even ? { even: partial.header.content.even } : {}),
+                  },
+                }
+              : createDefaultHeaderFooterConfig(false),
+            footer: partial.footer
+              ? {
+                  ...createDefaultHeaderFooterConfig(idx > 0 ? Boolean(partial.footer.linkToPrevious) : false),
+                  ...partial.footer,
+                  content: {
+                    default: partial.footer.content?.default ?? { left: [], center: [], right: [] },
+                    ...(partial.footer.content?.first ? { first: partial.footer.content.first } : {}),
+                    ...(partial.footer.content?.odd ? { odd: partial.footer.content.odd } : {}),
+                    ...(partial.footer.content?.even ? { even: partial.footer.content.even } : {}),
+                  },
+                }
+              : createDefaultHeaderFooterConfig(false),
+            numbering: partial.numbering
+              ? { ...createDefaultNumberingConfig(), ...partial.numbering }
+              : createDefaultNumberingConfig(),
+          };
+        })
+      : firstPageId
+        ? [createDefaultSection(firstPageId)]
+        : [];
+
+  return reconcileSections({
+    version: CURRENT_DOC_VERSION,
+    id: raw.id,
+    title: raw.title,
+    sourceFiles: Array.isArray(raw.sourceFiles) ? raw.sourceFiles : [],
+    assets: raw.assets ?? {},
+    defaultMargins: raw.defaultMargins ? { ...DEFAULT_MARGINS, ...raw.defaultMargins } : { ...DEFAULT_MARGINS },
+    pages: raw.pages,
+    sections: migratedSections,
+    objects: Array.isArray(raw.objects) ? raw.objects : [],
+  });
+}
+
+export function insertBlankPage(
+  doc: EditorDocument,
+  afterPageId?: string,
+  newPage?: Page
+): EditorDocument {
+  const targetIdx = afterPageId ? doc.pages.findIndex((p) => p.id === afterPageId) : doc.pages.length - 1;
+  const refPage = targetIdx >= 0 ? doc.pages[targetIdx] : doc.pages[doc.pages.length - 1];
+  const pageToInsert: Page = newPage ?? {
+    id: createPageId('blank'),
+    source: { type: 'blank' },
+    width: refPage?.width ?? DEFAULT_A4_WIDTH,
+    height: refPage?.height ?? DEFAULT_A4_HEIGHT,
+    rotation: 0,
+  };
+
+  const insertAt = targetIdx >= 0 ? targetIdx + 1 : doc.pages.length;
+  const pages = [...doc.pages.slice(0, insertAt), pageToInsert, ...doc.pages.slice(insertAt)];
+  return syncDefaultSectionStart({ ...doc, pages });
+}
+
+export function deletePagesByIds(doc: EditorDocument, pageIds: string[]): EditorDocument {
+  const removeSet = new Set(pageIds);
+  const remaining = doc.pages.filter((p) => !removeSet.has(p.id));
+  if (remaining.length === 0) {
+    throw new Error('Cannot delete every page. At least one page must remain.');
+  }
+  return syncDefaultSectionStart({ ...doc, pages: remaining });
+}
+
+export function duplicatePageById(
+  doc: EditorDocument,
+  pageId: string,
+  duplicateId?: string
+): EditorDocument {
+  const idx = doc.pages.findIndex((p) => p.id === pageId);
+  if (idx === -1) return doc;
+  const orig = doc.pages[idx];
+  const copy: Page = {
+    ...orig,
+    source: orig.source.type === 'pdf' ? { ...orig.source } : { type: 'blank' },
+    id: duplicateId ?? createPageId('dup'),
+  };
+  const pages = [...doc.pages.slice(0, idx + 1), copy, ...doc.pages.slice(idx + 1)];
+  return syncDefaultSectionStart({ ...doc, pages });
+}
+
+export function rotatePagesByIds(
+  doc: EditorDocument,
+  pageIds: string[],
+  deltaDegrees: 90 | -90 | 180
+): EditorDocument {
+  const targetSet = new Set(pageIds);
+  const pages = doc.pages.map((p) =>
+    targetSet.has(p.id) ? { ...p, rotation: normalizeRotation(p.rotation + deltaDegrees) } : p
+  );
+  return { ...doc, pages };
+}
+
+export function reorderPagesByMove(
+  doc: EditorDocument,
+  fromIndices: number[],
+  toIndex: number
+): EditorDocument {
+  if (fromIndices.length === 0) return doc;
+  const validIndices = Array.from(new Set(fromIndices))
+    .filter((i) => i >= 0 && i < doc.pages.length)
+    .sort((a, b) => a - b);
+  if (validIndices.length === 0) return doc;
+
+  const moveSet = new Set(validIndices);
+  const moving = validIndices.map((i) => doc.pages[i]);
+  const staying = doc.pages.filter((_, i) => !moveSet.has(i));
+
+  const clampedTarget = Math.max(0, Math.min(toIndex, staying.length));
+  const pages = [...staying.slice(0, clampedTarget), ...moving, ...staying.slice(clampedTarget)];
+  return syncDefaultSectionStart({ ...doc, pages });
+}
+
+export function mergeSourceIntoDocument(
+  doc: EditorDocument,
+  sourceMeta: SourceFileMeta,
+  insertedPages: Page[],
+  insertAfterPageId?: string
+): EditorDocument {
+  const hasSource = doc.sourceFiles.some((sf) => sf.id === sourceMeta.id);
+  const sourceFiles = hasSource ? doc.sourceFiles : [...doc.sourceFiles, sourceMeta];
+  const targetIdx = insertAfterPageId
+    ? doc.pages.findIndex((p) => p.id === insertAfterPageId)
+    : doc.pages.length - 1;
+  const insertAt = targetIdx >= 0 ? targetIdx + 1 : doc.pages.length;
+  const pages = [...doc.pages.slice(0, insertAt), ...insertedPages, ...doc.pages.slice(insertAt)];
+  return syncDefaultSectionStart({ ...doc, sourceFiles, pages });
+}

@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
+import PdfEditorWorkspace from '../components/editor/PdfEditorWorkspace.astro';
 import { getUserProcessedPdfs } from '../server/pdf/pdfStorage';
 
 const user = Astro.locals.user;
@@ -69,7 +70,7 @@ function getHoursRemaining(expiresAt: number): number {
   </section>
 
   <!-- Main Workspace -->
-  <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <section id="pdf-suite-main" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
     <!-- Tool Selector Tabs -->
     <div class="flex justify-start sm:justify-center">
@@ -117,6 +118,16 @@ function getHoursRemaining(expiresAt: number): number {
           </svg>
           <span>Compress PDF</span>
         </button>
+        <button
+          type="button"
+          data-tool="editor"
+          class="tool-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB]"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span>PDF Editor</span>
+        </button>
       </div>
     </div>
 
@@ -135,7 +146,7 @@ function getHoursRemaining(expiresAt: number): number {
     </div>
 
     <!-- Tool Workspace Card -->
-    <div class="p-5 sm:p-6 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48]">
+    <div id="tool-workspace-card" class="p-5 sm:p-6 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48]">
       <!-- Alert Container -->
       <div id="tool-alert" class="hidden mb-5 px-4 py-3 rounded-lg text-xs font-medium flex items-center justify-between border">
         <div class="flex items-center gap-2">
@@ -372,6 +383,11 @@ function getHoursRemaining(expiresAt: number): number {
       </div>
     </div>
 
+    <!-- PDF Editor Panel (full workspace width, outside #tool-workspace-card) -->
+    <div id="panel-editor" class="tool-panel hidden">
+      <PdfEditorWorkspace />
+    </div>
+
     <!-- Recent Processed Documents -->
     <div id="recent-shelf" class="space-y-3">
       <div class="flex items-center justify-between">
@@ -465,22 +481,47 @@ function getHoursRemaining(expiresAt: number): number {
     }
   }
 
+  const suiteMain = document.getElementById('pdf-suite-main') as HTMLElement | null;
+  const workspaceCard = document.getElementById('tool-workspace-card') as HTMLDivElement | null;
+
+  function activateTool(tool: string | null) {
+    if (!tool) return;
+    const targetBtn = Array.from(tabButtons).find((b) => b.getAttribute('data-tool') === tool);
+    if (!targetBtn) return;
+
+    tabButtons.forEach((b) => {
+      b.classList.remove('active', 'font-semibold', 'bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#4F46E5]', 'dark:text-[#A5A0FF]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]', 'shadow-xs');
+      b.classList.add('font-medium', 'text-[#656873]', 'dark:text-[#A1A1AA]');
+    });
+    targetBtn.classList.remove('font-medium', 'text-[#656873]', 'dark:text-[#A1A1AA]');
+    targetBtn.classList.add('active', 'font-semibold', 'bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#4F46E5]', 'dark:text-[#A5A0FF]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]', 'shadow-xs');
+
+    panels.forEach((p) => p.classList.add('hidden'));
+    const activePanel = document.getElementById(`panel-${tool}`);
+    if (activePanel) activePanel.classList.remove('hidden');
+    if (alertBox) alertBox.classList.add('hidden');
+
+    const isEditor = tool === 'editor';
+    if (workspaceCard) workspaceCard.classList.toggle('hidden', isEditor);
+    if (suiteMain) {
+      suiteMain.classList.toggle('max-w-4xl', !isEditor);
+      suiteMain.classList.toggle('max-w-7xl', isEditor);
+    }
+    if (isEditor) {
+      void import('../scripts/editor/editorApp').then(({ initPdfEditor }) => initPdfEditor());
+    }
+  }
+
   tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const tool = btn.getAttribute('data-tool');
-      tabButtons.forEach((b) => {
-        b.classList.remove('active', 'font-semibold', 'bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#4F46E5]', 'dark:text-[#A5A0FF]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]', 'shadow-xs');
-        b.classList.add('font-medium', 'text-[#656873]', 'dark:text-[#A1A1AA]');
-      });
-      btn.classList.remove('font-medium', 'text-[#656873]', 'dark:text-[#A1A1AA]');
-      btn.classList.add('active', 'font-semibold', 'bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#4F46E5]', 'dark:text-[#A5A0FF]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]', 'shadow-xs');
-
-      panels.forEach((p) => p.classList.add('hidden'));
-      const activePanel = document.getElementById(`panel-${tool}`);
-      if (activePanel) activePanel.classList.remove('hidden');
-      if (alertBox) alertBox.classList.add('hidden');
+      activateTool(btn.getAttribute('data-tool'));
     });
   });
+
+  const initialTool = new URLSearchParams(window.location.search).get('tool');
+  if (initialTool) {
+    activateTool(initialTool);
+  }
 
   // Helper: Trigger File Download
   function downloadBlob(blob: Blob, filename: string) {

@@ -1,0 +1,6 @@
+Bundled Editor Fonts (all SIL Open Font License 1.1):
+- Inter (Inter-Regular.ttf) — https://github.com/rsms/inter — SIL OFL 1.1
+- Noto Serif (NotoSerif-Regular.ttf) — https://github.com/google/fonts/tree/main/ofl/notoserif — SIL OFL 1.1
+- JetBrains Mono (JetBrainsMono-Regular.ttf, JetBrainsMono-Bold.ttf) — https://github.com/JetBrains/JetBrainsMono — SIL OFL 1.1
+
+Standard PDF fonts (Helvetica, Times-Roman, Courier) are built into pdf-lib and require no external files.

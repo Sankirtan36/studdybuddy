@@ -13,7 +13,7 @@ export const SEED_PROGRAMS: Program[] = [
     structureType: 'semester',
     durationYears: 4,
     totalTerms: 8,
-    description: 'Engineering & technology undergraduate degree across CSE, IT, AI & ML, Cyber Security, ECE, Mechanical, Civil, and Electrical.',
+    description: 'Engineering & technology undergraduate degree across CSE, IT, ECE, Mechanical, Civil, and Electrical.',
     isActive: true,
     createdAt: BASE_DATE,
     updatedAt: BASE_DATE,
@@ -84,11 +84,11 @@ export const SEED_PROGRAMS: Program[] = [
     shortName: 'MBA',
     slug: 'mba',
     code: 'MBA',
-    hasBranches: true,
+    hasBranches: false,
     structureType: 'semester',
     durationYears: 2,
     totalTerms: 4,
-    description: 'Postgraduate management degree with specializations in Finance, Marketing, HR, and Business Analytics.',
+    description: 'Postgraduate management degree covering Finance, Marketing, Human Resources, and Business Analytics.',
     isActive: true,
     createdAt: BASE_DATE,
     updatedAt: BASE_DATE,
@@ -321,28 +321,17 @@ export const SEED_PROGRAMS: Program[] = [
 ];
 
 export const SEED_BRANCHES: Branch[] = [
-  // B.Tech Branches
-  { _id: 'cse', programId: 'btech', name: 'Computer Science & Engineering (CSE)', shortName: 'CSE', slug: 'cse', code: 'CSE', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'cse-aiml', programId: 'btech', name: 'CSE (AI & Machine Learning)', shortName: 'CSE AI & ML', slug: 'cse-aiml', code: 'CSE-AIML', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'cse-ds', programId: 'btech', name: 'CSE (Data Science)', shortName: 'CSE Data Science', slug: 'cse-ds', code: 'CSE-DS', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'cse-cyber', programId: 'btech', name: 'CSE (Cyber Security)', shortName: 'CSE Cyber Security', slug: 'cse-cyber', code: 'CSE-CS', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
+  // B.Tech Branches (Broad Academic Categories — CSE covers AI & ML, Data Science, Cyber Security)
+  { _id: 'cse', programId: 'btech', name: 'Computer Science & Engineering (CSE)', shortName: 'CSE', slug: 'cse', code: 'CSE', consolidatedFrom: ['CSE', 'AI & ML', 'Data Science', 'Cyber Security'], isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
   { _id: 'it', programId: 'btech', name: 'Information Technology (IT)', shortName: 'IT', slug: 'it', code: 'IT', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
   { _id: 'ece', programId: 'btech', name: 'Electronics & Communication (ECE)', shortName: 'ECE', slug: 'ece', code: 'ECE', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
   { _id: 'mech', programId: 'btech', name: 'Mechanical Engineering', shortName: 'Mechanical', slug: 'mech', code: 'MECH', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
   { _id: 'civil', programId: 'btech', name: 'Civil Engineering', shortName: 'Civil', slug: 'civil', code: 'CIVIL', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
   { _id: 'ee', programId: 'btech', name: 'Electrical Engineering', shortName: 'Electrical', slug: 'ee', code: 'EE', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-
-  // MBA Specializations
-  { _id: 'finance', programId: 'mba', name: 'Finance', shortName: 'Finance', slug: 'finance', code: 'MBA-FIN', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'marketing', programId: 'mba', name: 'Marketing', shortName: 'Marketing', slug: 'marketing', code: 'MBA-MKT', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'hr', programId: 'mba', name: 'Human Resources (HR)', shortName: 'HR', slug: 'hr', code: 'MBA-HR', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'analytics', programId: 'mba', name: 'Business Analytics', shortName: 'Analytics', slug: 'analytics', code: 'MBA-BA', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
-  { _id: 'general', programId: 'mba', name: 'General Management', shortName: 'General', slug: 'general', code: 'MBA-GEN', isActive: true, createdAt: BASE_DATE, updatedAt: BASE_DATE },
 ];
 
-const BTECH_ALL_BRANCHES = ['cse', 'cse-aiml', 'cse-ds', 'cse-cyber', 'it', 'ece', 'mech', 'civil', 'ee'];
-const BTECH_COMPUTING_BRANCHES = ['cse', 'cse-aiml', 'cse-ds', 'cse-cyber', 'it'];
-const MBA_ALL_BRANCHES = ['finance', 'marketing', 'hr', 'analytics', 'general'];
+const BTECH_ALL_BRANCHES = ['cse', 'it', 'ece', 'mech', 'civil', 'ee'];
+const BTECH_COMPUTING_BRANCHES = ['cse', 'it'];
 
 function makeSubject(
   slug: string,
@@ -392,10 +381,10 @@ export const SEED_SUBJECTS: Subject[] = [
   makeSubject('cn', 'Computer Networks', 'CSE204', BTECH_COMPUTING_BRANCHES.map((b) => ({ programId: 'btech', branchId: b, termNumber: 4 }))),
   makeSubject('se', 'Software Engineering', 'CSE205', BTECH_COMPUTING_BRANCHES.map((b) => ({ programId: 'btech', branchId: b, termNumber: 4 }))),
 
-  // --- B.Tech Branch-Specific Specializations ---
-  makeSubject('intro-ai-ml', 'Introduction to Artificial Intelligence & ML', 'AIML301', [{ programId: 'btech', branchId: 'cse-aiml', termNumber: 3 }, { programId: 'btech', branchId: 'cse', termNumber: 5 }]),
-  makeSubject('data-science-fund', 'Fundamentals of Data Science', 'DS301', [{ programId: 'btech', branchId: 'cse-ds', termNumber: 3 }]),
-  makeSubject('cyber-security-fund', 'Cyber Security & Cryptography', 'CYB301', [{ programId: 'btech', branchId: 'cse-cyber', termNumber: 3 }]),
+  // --- B.Tech CSE Specialization & Branch Subjects ---
+  makeSubject('intro-ai-ml', 'Introduction to Artificial Intelligence & ML', 'AIML301', [{ programId: 'btech', branchId: 'cse', termNumber: 5 }]),
+  makeSubject('data-science-fund', 'Fundamentals of Data Science', 'DS301', [{ programId: 'btech', branchId: 'cse', termNumber: 5 }]),
+  makeSubject('cyber-security-fund', 'Cyber Security & Cryptography', 'CYB301', [{ programId: 'btech', branchId: 'cse', termNumber: 5 }]),
   makeSubject('eng-mechanics', 'Engineering Mechanics', 'MECH101', [{ programId: 'btech', branchId: 'mech', termNumber: 1 }, { programId: 'btech', branchId: 'civil', termNumber: 1 }]),
   makeSubject('thermodynamics', 'Engineering Thermodynamics', 'MECH201', [{ programId: 'btech', branchId: 'mech', termNumber: 3 }]),
   makeSubject('signals-systems', 'Signals & Systems', 'ECE201', [{ programId: 'btech', branchId: 'ece', termNumber: 3 }]),
@@ -413,7 +402,7 @@ export const SEED_SUBJECTS: Subject[] = [
   makeSubject('principles-mgmt', 'Principles of Management', 'BBA101', [{ programId: 'bba', termNumber: 1 }]),
   makeSubject('biz-econ', 'Business Economics', 'BBA102', [{ programId: 'bba', termNumber: 1 }, { programId: 'bcom', termNumber: 1 }]),
   makeSubject('fin-acc', 'Financial Accounting', 'BBA103', [{ programId: 'bba', termNumber: 1 }, { programId: 'bcom', termNumber: 1 }]),
-  makeSubject('mkt-mgmt', 'Marketing Management', 'BBA201', [{ programId: 'bba', termNumber: 2 }, ...MBA_ALL_BRANCHES.map((b) => ({ programId: 'mba', branchId: b, termNumber: 1 }))]),
+  makeSubject('mkt-mgmt', 'Marketing Management', 'BBA201', [{ programId: 'bba', termNumber: 2 }, { programId: 'mba', termNumber: 1 }]),
   makeSubject('biz-comm', 'Business Communication', 'BBA202', [{ programId: 'bba', termNumber: 2 }]),
   makeSubject('biz-math', 'Business Mathematics', 'BBA203', [{ programId: 'bba', termNumber: 2 }]),
 
@@ -423,12 +412,12 @@ export const SEED_SUBJECTS: Subject[] = [
   makeSubject('taxation', 'Income Tax & GST', 'BCOM301', [{ programId: 'bcom', termNumber: 3 }]),
   makeSubject('auditing', 'Auditing & Assurance', 'BCOM401', [{ programId: 'bcom', termNumber: 4 }]),
 
-  // --- MBA ---
-  makeSubject('org-behavior', 'Organizational Behavior', 'MBA102', MBA_ALL_BRANCHES.map((b) => ({ programId: 'mba', branchId: b, termNumber: 1 }))),
-  makeSubject('corp-finance', 'Corporate Finance', 'MBA-FIN201', [{ programId: 'mba', branchId: 'finance', termNumber: 2 }]),
-  makeSubject('consumer-behavior', 'Consumer Behavior', 'MBA-MKT201', [{ programId: 'mba', branchId: 'marketing', termNumber: 2 }]),
-  makeSubject('talent-mgmt', 'Talent & Performance Management', 'MBA-HR201', [{ programId: 'mba', branchId: 'hr', termNumber: 2 }]),
-  makeSubject('predictive-analytics', 'Predictive Business Analytics', 'MBA-BA201', [{ programId: 'mba', branchId: 'analytics', termNumber: 2 }]),
+  // --- MBA (Direct Semesters, Specializations as Subjects) ---
+  makeSubject('org-behavior', 'Organizational Behavior', 'MBA102', [{ programId: 'mba', termNumber: 1 }]),
+  makeSubject('corp-finance', 'Corporate Finance', 'MBA-FIN201', [{ programId: 'mba', termNumber: 2 }]),
+  makeSubject('consumer-behavior', 'Consumer Behavior', 'MBA-MKT201', [{ programId: 'mba', termNumber: 2 }]),
+  makeSubject('talent-mgmt', 'Talent & Performance Management', 'MBA-HR201', [{ programId: 'mba', termNumber: 2 }]),
+  makeSubject('predictive-analytics', 'Predictive Business Analytics', 'MBA-BA201', [{ programId: 'mba', termNumber: 2 }]),
 
   // --- BCA / MCA ---
   makeSubject('c-programming', 'Introduction to Programming using C', 'BCA101', [{ programId: 'bca', termNumber: 1 }]),

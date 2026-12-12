@@ -52,19 +52,23 @@ export function writeCustomCatalog(store: CustomCatalogStore) {
 /**
  * Normalize legacy program/department IDs to canonical program & branch slugs.
  */
+const CONSOLIDATED_CSE_SLUGS = new Set(['cse-aiml', 'cse-ds', 'cse-cyber', 'cse-core']);
+
 export function normalizeProgramAndBranch(
   programId?: string,
   branchId?: string,
   departmentId?: string
 ): { programSlug?: string; branchSlug?: string } {
   const p = (programId || '').toLowerCase().replace(/^prog-/, '');
-  const b = (branchId || '').toLowerCase();
+  const rawB = (branchId || '').toLowerCase();
+  const b = CONSOLIDATED_CSE_SLUGS.has(rawB) ? 'cse' : rawB;
   const d = (departmentId || '').toLowerCase().replace(/^(dept-|fac-)/, '');
 
   if (p === 'btech-cse') return { programSlug: 'btech', branchSlug: b || 'cse' };
-  if (p === 'btech-aids') return { programSlug: 'btech', branchSlug: b || 'cse-ds' };
+  if (p === 'btech-aids') return { programSlug: 'btech', branchSlug: 'cse' };
   if (p === 'btech-mech') return { programSlug: 'btech', branchSlug: b || 'mech' };
   if (p === 'btech') return { programSlug: 'btech', branchSlug: b || 'cse' };
+  if (p === 'mba') return { programSlug: 'mba', branchSlug: undefined };
   if (p === 'bcom-hons') return { programSlug: 'bcom', branchSlug: undefined };
   if (p === 'bsc-biotech' || p === 'bsc-nursing' || p === 'bsc-agriculture') return { programSlug: 'bsc', branchSlug: undefined };
   if (p === 'ba-psychology') return { programSlug: 'ba', branchSlug: undefined };
@@ -134,7 +138,7 @@ export async function getBranchesByProgram(programSlug: string): Promise<Branch[
   }
 
   for (const cb of readCustomCatalog().branches) {
-    if (cb.programId === prog.slug && cb.isActive !== false) {
+    if (cb.programId === prog.slug && cb.isActive !== false && !CONSOLIDATED_CSE_SLUGS.has(cb.slug)) {
       map.set(cb.slug, cb);
     }
   }
@@ -146,7 +150,9 @@ export async function getBranchesByProgram(programSlug: string): Promise<Branch[
       .find({ programId: prog.slug, isActive: true })
       .toArray();
     for (const item of items) {
-      map.set(item.slug, item);
+      if (!CONSOLIDATED_CSE_SLUGS.has(item.slug)) {
+        map.set(item.slug, item);
+      }
     }
   } catch {}
 

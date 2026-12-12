@@ -205,7 +205,30 @@ const pageTitle =
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <!-- LEVEL 1: BRANCHES (only when program.hasBranches = true) -->
     {viewLevel === 'branches' && (
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="space-y-4">
+        {(() => {
+          const consolidated = branches.filter((b) => Array.isArray(b.consolidatedFrom) && b.consolidatedFrom.length > 0);
+          if (consolidated.length === 0) return null;
+          const primary = consolidated[0];
+          const parts = primary.consolidatedFrom || [];
+          const listText = parts.length > 1
+            ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
+            : parts[0];
+          return (
+            <div class="px-4 py-3 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-xs text-[#656873] dark:text-[#A1A1AA] flex items-start gap-2.5">
+              <span class="shrink-0 text-sm leading-4" aria-hidden="true">ℹ️</span>
+              <div class="space-y-1 leading-relaxed">
+                <p>
+                  Some similar branches have been combined into one common branch. You can find study materials and PDFs from all these branches in that common branch.
+                </p>
+                <p>
+                  <strong class="font-semibold text-[#373B46] dark:text-[#E5E7EB]">Example:</strong> {listText} materials are available together under <strong class="font-semibold text-[#373B46] dark:text-[#E5E7EB]">{primary.name}</strong>. You don't need to select them separately.
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {branches.map((br) => (
           <a
             href={`${baseProgramUrl}/${br.slug}`}
@@ -226,10 +249,11 @@ const pageTitle =
             </div>
             <div class="pt-3 border-t border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-between text-xs">
               <span class="text-[#656873] dark:text-[#A1A1AA]">View semesters</span>
-              <span class="font-semibold text-[#4F46E5] dark:text-[#A5A0FF]">Open →</span>
+              <span class="font-semibold text-[#4F46E5] dark:text-[#A5A0FF]">View →</span>
             </div>
           </a>
         ))}
+        </div>
       </div>
     )}
 
@@ -279,7 +303,7 @@ const pageTitle =
               </div>
               <div class="pt-3 border-t border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-between text-xs">
                 <span class="text-[#656873] dark:text-[#A1A1AA]">Notes, PYQs, Lab Manuals</span>
-                <span class="font-semibold text-[#4F46E5] dark:text-[#A5A0FF]">Open →</span>
+                <span class="font-semibold text-[#4F46E5] dark:text-[#A5A0FF]">View →</span>
               </div>
             </a>
           ))}

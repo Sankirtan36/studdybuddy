@@ -146,14 +146,10 @@ export function classifyAcademicFile(
     programId = 'prog-mca';
     facultyId = 'fac-it-computer-science';
     matchedKeywords.push('program:MCA');
-  } else if (/\b(btech|b\.tech|cse|computer science)\b/i.test(normalized)) {
+  } else if (/\b(btech|b\.tech|cse|computer science|aids|ai\s*ds|artificial intelligence|data science|cyber security)\b/i.test(normalized)) {
     programId = 'prog-btech-cse';
     facultyId = 'fac-engineering-technology';
     matchedKeywords.push('program:B.Tech CSE');
-  } else if (/\b(aids|ai\s*ds|artificial intelligence)\b/i.test(normalized)) {
-    programId = 'prog-btech-aids';
-    facultyId = 'fac-engineering-technology';
-    matchedKeywords.push('program:B.Tech AI&DS');
   } else if (/\b(mechanical|mech)\b/i.test(normalized)) {
     programId = 'prog-btech-mech';
     facultyId = 'fac-engineering-technology';

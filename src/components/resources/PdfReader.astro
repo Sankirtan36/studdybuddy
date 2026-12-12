@@ -101,14 +101,53 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
         <span id="pdf-hand-label">Hand</span>
       </button>
 
-      <!-- 5-Color Point Highlighter -->
-      <div class="h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] inline-flex items-center gap-1.5" title="Select text and pick a highlight color (click again to toggle auto-highlight)">
-        <span class="text-[11px] font-medium text-[#656873] dark:text-[#A1A1AA] hidden sm:inline">Highlight:</span>
-        <button type="button" data-hl-color="yellow" title="Yellow highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#FACC15] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
-        <button type="button" data-hl-color="green" title="Green highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#4ADE80] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
-        <button type="button" data-hl-color="blue" title="Blue highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#60A5FA] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
-        <button type="button" data-hl-color="pink" title="Pink highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#F472B6] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
-        <button type="button" data-hl-color="orange" title="Orange highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#FB923C] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+      <!-- Collapsible 5-Color Highlighter + Remove Highlight -->
+      <div class="relative inline-flex items-center gap-1" id="hl-control-wrap">
+        <div class="inline-flex items-center rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] overflow-hidden">
+          <button
+            id="pdf-hl-toggle"
+            type="button"
+            title="Toggle Highlight mode (select text to highlight)"
+            class="h-8 px-2.5 inline-flex items-center gap-1.5 text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+          >
+            <span id="pdf-hl-active-dot" class="w-3.5 h-3.5 rounded-full bg-[#FACC15] border border-black/15 shrink-0"></span>
+            <span class="hidden sm:inline">Highlight</span>
+          </button>
+          <button
+            id="pdf-hl-palette-btn"
+            type="button"
+            aria-label="Choose highlight color"
+            title="Choose highlight color"
+            class="h-8 px-1.5 border-l border-[#E9E5DC] dark:border-[#343A48] text-[#656873] dark:text-[#A1A1AA] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer inline-flex items-center"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <div
+          id="pdf-hl-dropdown"
+          class="hidden absolute top-full left-0 mt-1.5 px-2.5 py-2 rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] shadow-lg z-30 flex items-center gap-2"
+        >
+          <button type="button" data-hl-color="yellow" title="Yellow highlight" class="hl-color-btn w-5 h-5 rounded-full bg-[#FACC15] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+          <button type="button" data-hl-color="green" title="Green highlight" class="hl-color-btn w-5 h-5 rounded-full bg-[#4ADE80] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+          <button type="button" data-hl-color="blue" title="Blue highlight" class="hl-color-btn w-5 h-5 rounded-full bg-[#60A5FA] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+          <button type="button" data-hl-color="pink" title="Pink highlight" class="hl-color-btn w-5 h-5 rounded-full bg-[#F472B6] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+          <button type="button" data-hl-color="orange" title="Orange highlight" class="hl-color-btn w-5 h-5 rounded-full bg-[#FB923C] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+        </div>
+
+        <button
+          id="pdf-hl-erase-btn"
+          type="button"
+          title="Remove highlight (select highlighted text or click a highlight)"
+          class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer inline-flex items-center gap-1"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span class="hidden sm:inline">Erase</span>
+        </button>
       </div>
 
       <button
@@ -339,8 +378,8 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
   const root = document.getElementById('pdf-reader-root') as HTMLDivElement;
-  const previewUrl = root?.dataset.previewUrl || '';
-  const resourceId = root?.dataset.resourceId || 'default';
+  let previewUrl = root?.dataset.previewUrl || '';
+  let resourceId = root?.dataset.resourceId || 'default';
   const userId = root?.dataset.userId || 'guest';
   const viewportEl = document.getElementById('pdf-viewport') as HTMLDivElement;
   const pagesContainer = document.getElementById('pdf-pages-container') as HTMLDivElement;
@@ -360,6 +399,12 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
 
   const handBtn = document.getElementById('pdf-hand-btn') as HTMLButtonElement;
   const handLabel = document.getElementById('pdf-hand-label') as HTMLSpanElement;
+  const hlControlWrap = document.getElementById('hl-control-wrap') as HTMLDivElement;
+  const hlToggleBtn = document.getElementById('pdf-hl-toggle') as HTMLButtonElement;
+  const hlActiveDot = document.getElementById('pdf-hl-active-dot') as HTMLSpanElement;
+  const hlPaletteBtn = document.getElementById('pdf-hl-palette-btn') as HTMLButtonElement;
+  const hlDropdown = document.getElementById('pdf-hl-dropdown') as HTMLDivElement;
+  const hlEraseBtn = document.getElementById('pdf-hl-erase-btn') as HTMLButtonElement;
   const hlColorButtons = document.querySelectorAll('.hl-color-btn') as NodeListOf<HTMLButtonElement>;
   const viewModeBtn = document.getElementById('pdf-view-mode') as HTMLButtonElement;
   const readingThemeBtn = document.getElementById('pdf-reading-theme') as HTMLButtonElement;
@@ -390,16 +435,19 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
   let viewMode: 'continuous' | 'single' = 'continuous';
   let darkReader = document.documentElement.classList.contains('dark');
   let handMode = false;
+  let selectedHighlightColor: HighlightColor = 'yellow';
   let activeHighlightColor: HighlightColor | null = null;
+  let eraseMode = false;
   let savedHighlights: SavedHighlight[] = [];
   let renderGeneration = 0;
   let matchingPages: number[] = [];
   let matchCursor = -1;
   let activeSearchQuery = '';
 
-  const HL_STORAGE_KEY = `studdybuddy_pdf_highlights_${userId}_${resourceId}`;
+  let HL_STORAGE_KEY = `studdybuddy_pdf_highlights_${userId}_${resourceId}`;
 
   function loadLocalHighlights(): SavedHighlight[] {
+    HL_STORAGE_KEY = `studdybuddy_pdf_highlights_${userId}_${resourceId}`;
     try {
       const raw = localStorage.getItem(HL_STORAGE_KEY);
       return raw ? JSON.parse(raw) : [];
@@ -464,6 +512,13 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
         div.style.width = `${(r.w * 100).toFixed(4)}%`;
         div.style.height = `${(r.h * 100).toFixed(4)}%`;
         div.title = hl.text ? `"${hl.text.slice(0, 80)}"` : 'Highlight';
+        div.addEventListener('click', (e) => {
+          if (!eraseMode) return;
+          e.stopPropagation();
+          savedHighlights = savedHighlights.filter((item) => item.id !== hl.id);
+          persistHighlights();
+          renderPageHighlights(wrapper);
+        });
 
         if (idx === 0) {
           const rmBtn = document.createElement('button');
@@ -538,6 +593,58 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
     renderPageHighlights(wrapper);
     sel.removeAllRanges();
     return true;
+  }
+
+  function removeHighlightInSelection(): boolean {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return false;
+    const range = sel.getRangeAt(0);
+    const startNode = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : (range.startContainer as HTMLElement);
+    const wrapper = startNode?.closest('.pdf-page-wrapper') as HTMLElement | null;
+    if (!wrapper || !pagesContainer.contains(wrapper)) return false;
+
+    const pageNumber = Number(wrapper.dataset.pageNumber || '1');
+    const wrapRect = wrapper.getBoundingClientRect();
+    if (wrapRect.width <= 0 || wrapRect.height <= 0) return false;
+
+    const clientRects = Array.from(range.getClientRects()).filter((rc) => rc.width > 1 && rc.height > 1);
+    if (clientRects.length === 0) return false;
+
+    const selRects = clientRects.map((rc) => ({
+      x: Math.max(0, (rc.left - wrapRect.left) / wrapRect.width),
+      y: Math.max(0, (rc.top - wrapRect.top) / wrapRect.height),
+      w: Math.min(1, rc.width / wrapRect.width),
+      h: Math.min(1, rc.height / wrapRect.height),
+    }));
+
+    const rectsOverlap = (
+      a: { x: number; y: number; w: number; h: number },
+      b: { x: number; y: number; w: number; h: number }
+    ) => {
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      return ox > 0.002 && oy > 0.002;
+    };
+
+    let changed = false;
+    savedHighlights = savedHighlights
+      .map((existing) => {
+        if (existing.pageNumber !== pageNumber) return existing;
+        const remainingRects = existing.rects.filter((er) => !selRects.some((sr) => rectsOverlap(er, sr)));
+        if (remainingRects.length !== existing.rects.length) {
+          changed = true;
+          return remainingRects.length > 0 ? { ...existing, rects: remainingRects } : null;
+        }
+        return existing;
+      })
+      .filter((item): item is SavedHighlight => item !== null);
+
+    if (changed) {
+      persistHighlights();
+      renderPageHighlights(wrapper);
+      sel.removeAllRanges();
+    }
+    return changed;
   }
 
   function escapeRegex(str: string) {
@@ -714,11 +821,30 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
     }
   }
 
-  async function initReader() {
-    if (!previewUrl) return;
+  async function loadPdfDocument(nextUrl: string, nextResourceId?: string) {
+    if (!nextUrl) return;
+    if (nextResourceId) {
+      resourceId = nextResourceId;
+      if (root) root.dataset.resourceId = nextResourceId;
+    }
+    previewUrl = nextUrl;
+    if (root) root.dataset.previewUrl = nextUrl;
+
+    renderGeneration += 1;
+    currentPage = 1;
+    activeSearchQuery = '';
+    matchingPages = [];
+    matchCursor = -1;
+    if (findInput) findInput.value = '';
+    if (findStatus) findStatus.textContent = '';
+
+    pagesContainer.innerHTML = '';
+    errorEl?.classList.add('hidden');
+    loadingEl?.classList.remove('hidden');
+
     try {
       const loadingTask = pdfjsLib.getDocument({
-        url: previewUrl,
+        url: nextUrl,
         disableRange: false,
         disableStream: false,
       });
@@ -735,6 +861,12 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
       }
     }
   }
+
+  async function initReader() {
+    await loadPdfDocument(previewUrl, resourceId);
+  }
+
+  (window as any).__sbPdfReaderLoad = loadPdfDocument;
 
   async function fitToWidth() {
     if (!pdfDoc) return;
@@ -887,34 +1019,93 @@ const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.pr
     isPanning = false;
   });
 
-  // 5-Color Point Highlighter Controls
+  // Collapsible 5-Color Highlighter & Erase Controls
+  const HL_HEX_MAP: Record<HighlightColor, string> = {
+    yellow: '#FACC15',
+    green: '#4ADE80',
+    blue: '#60A5FA',
+    pink: '#F472B6',
+    orange: '#FB923C',
+  };
+
+  function updateHighlightToolbarUI() {
+    if (hlActiveDot) {
+      hlActiveDot.style.backgroundColor = HL_HEX_MAP[selectedHighlightColor];
+    }
+    if (hlToggleBtn) {
+      const isActive = activeHighlightColor !== null && !eraseMode;
+      hlToggleBtn.classList.toggle('bg-[#4F46E5]', isActive);
+      hlToggleBtn.classList.toggle('text-white', isActive);
+      hlToggleBtn.classList.toggle('hover:bg-[#4338ca]', isActive);
+    }
+    if (hlEraseBtn) {
+      hlEraseBtn.classList.toggle('bg-rose-600', eraseMode);
+      hlEraseBtn.classList.toggle('text-white', eraseMode);
+      hlEraseBtn.classList.toggle('border-rose-600', eraseMode);
+    }
+  }
+
+  hlToggleBtn?.addEventListener('click', () => {
+    if (handMode) setHandMode(false);
+    eraseMode = false;
+
+    if (highlightCurrentSelection(selectedHighlightColor)) {
+      activeHighlightColor = selectedHighlightColor;
+      updateHighlightToolbarUI();
+      return;
+    }
+
+    activeHighlightColor = activeHighlightColor ? null : selectedHighlightColor;
+    updateHighlightToolbarUI();
+  });
+
+  hlPaletteBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hlDropdown?.classList.toggle('hidden');
+  });
+
   hlColorButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const color = btn.dataset.hlColor as HighlightColor;
       if (!color) return;
 
-      // Turn off hand mode if highlighting
       if (handMode) setHandMode(false);
+      eraseMode = false;
+      selectedHighlightColor = color;
+      activeHighlightColor = color;
+      hlDropdown?.classList.add('hidden');
+      updateHighlightToolbarUI();
 
-      // If text is already selected, highlight it immediately
-      if (highlightCurrentSelection(color)) {
-        return;
-      }
-
-      // Otherwise toggle this color as active auto-highlighter
-      if (activeHighlightColor === color) {
-        activeHighlightColor = null;
-        btn.classList.remove('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white');
-      } else {
-        activeHighlightColor = color;
-        hlColorButtons.forEach((b) => b.classList.remove('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white'));
-        btn.classList.add('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white');
-      }
+      highlightCurrentSelection(color);
     });
   });
 
+  hlEraseBtn?.addEventListener('click', () => {
+    if (handMode) setHandMode(false);
+    hlDropdown?.classList.add('hidden');
+
+    if (removeHighlightInSelection()) {
+      updateHighlightToolbarUI();
+      return;
+    }
+
+    eraseMode = !eraseMode;
+    if (eraseMode) activeHighlightColor = null;
+    updateHighlightToolbarUI();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (hlControlWrap && !hlControlWrap.contains(e.target as Node)) {
+      hlDropdown?.classList.add('hidden');
+    }
+  });
+
   pagesContainer?.addEventListener('mouseup', () => {
-    if (!handMode && activeHighlightColor) {
+    if (handMode) return;
+    if (eraseMode) {
+      removeHighlightInSelection();
+    } else if (activeHighlightColor) {
       highlightCurrentSelection(activeHighlightColor);
     }
   });

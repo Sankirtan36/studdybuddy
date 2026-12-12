@@ -6,23 +6,47 @@ import path from 'node:path';
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 
 const execFileAsync = promisify(execFile);
+const inFlightConversions = new Map<string, Promise<boolean>>();
 
 /**
  * Convert an Office file (.pptx, .ppt, .docx, .doc) on disk to a pixel-accurate PDF
  * using Microsoft PowerPoint / Word (Windows) or LibreOffice (soffice) if available.
+ * Deduplicates concurrent conversions for the same output path and writes atomically.
  */
 export async function convertOfficeFileWithNativeEngine(
   inputPath: string,
   outputPdfPath: string,
   extension: string
 ): Promise<boolean> {
+  const absOutput = path.resolve(outputPdfPath);
+  if (fs.existsSync(absOutput) && fs.statSync(absOutput).size > 0) {
+    return true;
+  }
+
+  const existing = inFlightConversions.get(absOutput);
+  if (existing) {
+    return existing;
+  }
+
+  const task = runNativeConversion(inputPath, absOutput, extension).finally(() => {
+    inFlightConversions.delete(absOutput);
+  });
+  inFlightConversions.set(absOutput, task);
+  return task;
+}
+
+async function runNativeConversion(
+  inputPath: string,
+  absOutput: string,
+  extension: string
+): Promise<boolean> {
   const ext = extension.toLowerCase();
   const absInput = path.resolve(inputPath);
-  const absOutput = path.resolve(outputPdfPath);
   const outDir = path.dirname(absOutput);
   if (!fs.existsSync(outDir)) {
     fs.mkdirSync(outDir, { recursive: true });
   }
+  const tmpOut = path.join(outDir, `${path.basename(absOutput, '.pdf')}.${Date.now()}.tmp.pdf`);
 
   // 1. Try LibreOffice (soffice) if installed
   try {
@@ -32,7 +56,7 @@ export async function convertOfficeFileWithNativeEngine(
       { timeout: 30000 }
     );
     const expectedOut = path.join(outDir, `${path.basename(absInput, path.extname(absInput))}.pdf`);
-    if (fs.existsSync(expectedOut)) {
+    if (fs.existsSync(expectedOut) && fs.statSync(expectedOut).size > 0) {
       if (expectedOut !== absOutput) {
         fs.renameSync(expectedOut, absOutput);
       }
@@ -45,7 +69,7 @@ export async function convertOfficeFileWithNativeEngine(
   // 2. On Windows, use installed Microsoft PowerPoint / Word COM automation
   if (process.platform === 'win32') {
     const escapedIn = absInput.replace(/'/g, "''");
-    const escapedOut = absOutput.replace(/'/g, "''");
+    const escapedOut = tmpOut.replace(/'/g, "''");
     let psScript = '';
 
     if (ext === 'pptx' || ext === 'ppt') {
@@ -85,11 +109,15 @@ try {
           ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
           { timeout: 45000 }
         );
-        if (fs.existsSync(absOutput) && fs.statSync(absOutput).size > 0) {
+        if (fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 0) {
+          fs.renameSync(tmpOut, absOutput);
           return true;
         }
       } catch (err: any) {
         console.warn('[OfficePreview] Windows Office COM conversion failed:', err?.message);
+        try {
+          if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut);
+        } catch {}
       }
     }
   }

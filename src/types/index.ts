@@ -52,6 +52,7 @@ export interface Department {
   name: string;
   slug: string;
   description?: string;
+  consolidatedFrom?: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -72,6 +73,7 @@ export interface Program {
   durationYears?: number;
   totalTerms: number;
   description?: string;
+  consolidatedFrom?: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -87,6 +89,7 @@ export interface Branch {
   totalTerms?: number;
   structureType?: 'semester' | 'year' | 'trimester';
   description?: string;
+  consolidatedFrom?: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -120,6 +123,7 @@ export interface Subject {
   slug: string;
   code?: string;
   description?: string;
+  consolidatedFrom?: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

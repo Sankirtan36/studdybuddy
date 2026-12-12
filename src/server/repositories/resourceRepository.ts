@@ -166,7 +166,13 @@ export async function searchResources(options: ResourceFilterOptions = {}): Prom
       const matchOr: any[] = [];
       if (programSlug) {
         matchOr.push({ programId: programSlug });
-        if (branchSlug) {
+        if (branchSlug === 'cse') {
+          const cseAliases = ['cse', 'cse-aiml', 'cse-ds', 'cse-cyber'];
+          matchOr.push({ programId: 'prog-btech-cse' });
+          matchOr.push({ programId: 'prog-btech-aids' });
+          matchOr.push({ branchId: { $in: cseAliases } });
+          matchOr.push({ sharedWith: { $elemMatch: { programId: programSlug, branchId: { $in: cseAliases } } } });
+        } else if (branchSlug) {
           matchOr.push({ programId: `prog-${programSlug}-${branchSlug}` });
           matchOr.push({ sharedWith: { $elemMatch: { programId: programSlug, branchId: branchSlug } } });
         } else {
