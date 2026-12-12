@@ -52,17 +52,6 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     });
   }
 
-  // University-specific access enforcement
-  const user = locals?.user;
-  if (user && user.universityId && resource.universityId) {
-    if (user.universityId !== resource.universityId && user.role !== 'admin' && user.role !== 'owner') {
-      return new Response(JSON.stringify({ error: 'This resource is restricted to verified campus students.' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-  }
-
   // 1. Increment verified download count
   await incrementResourceDownload(id);
 
@@ -72,7 +61,7 @@ export const GET: APIRoute = async ({ params, request, locals }) => {
     await db.collection('analyticsEvents').insertOne({
       eventType: 'download_completed',
       resourceId: id,
-      universityId: resource.universityId,
+      departmentId: resource.departmentId || resource.facultyId,
       programId: resource.programId,
       subjectId: resource.subjectId,
       category: resource.category,

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getUniversities, getFacultiesByUniversity } from '../server/repositories/catalogRepository';
+import { getPrograms } from '../server/repositories/catalogRepository';
 import { searchResources } from '../server/repositories/resourceRepository';
 
 export const GET: APIRoute = async ({ site, url }) => {
@@ -21,9 +21,8 @@ export const GET: APIRoute = async ({ site, url }) => {
   const resResult = await searchResources({ status: 'approved', limit: 100 });
   const approvedResources = resResult.resources;
 
-  // Fetch universities and faculties
-  const universities = await getUniversities();
-  const faculties = await getFacultiesByUniversity('parul-university');
+  // Fetch programs
+  const programs = await getPrograms();
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -38,24 +37,13 @@ export const GET: APIRoute = async ({ site, url }) => {
     )
     .join('')}
 
-  ${universities
+  ${programs
     .map(
-      (u) => `
+      (p) => `
   <url>
-    <loc>${baseUrl}/university/${u.slug}</loc>
+    <loc>${baseUrl}/programs/${p.slug}</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-  </url>`
-    )
-    .join('')}
-
-  ${faculties
-    .map(
-      (f) => `
-  <url>
-    <loc>${baseUrl}/university/parul-university/${f.slug}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>`
     )
     .join('')}

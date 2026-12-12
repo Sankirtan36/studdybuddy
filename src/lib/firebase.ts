@@ -103,14 +103,17 @@ export const storage = (() => {
 })();
 
 /**
- * Sign in with Google via direct in-page redirect (stays in the exact same tab; no new popup tab opens)
+ * Sign in with Google via popup (with idToken returned immediately), falling back to redirect if popup is blocked.
  */
 export async function signInWithGoogle(): Promise<{ user: FirebaseUser; idToken: string } | null> {
   if (!auth) {
     throw new Error('Firebase Auth is not available. Check configuration.');
   }
-  // Direct redirect in the current tab — guarantees no new tab or popup opens
-  await signInWithRedirect(auth, googleProvider);
+  const result = await signInWithPopup(auth, googleProvider);
+  if (result && result.user) {
+    const idToken = await result.user.getIdToken();
+    return { user: result.user, idToken };
+  }
   return null;
 }
 

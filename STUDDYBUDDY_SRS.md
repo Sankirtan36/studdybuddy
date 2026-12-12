@@ -19,9 +19,9 @@
 
 ## 1.1 Introduction
 
-StuddyBuddy is a multi-university academic resource-sharing platform where students can discover, access, download, organize, and contribute academic materials.
+StuddyBuddy is a department-based academic resource-sharing platform where students can discover, preview, download, organize, and contribute academic materials.
 
-The platform will initially focus on Parul University and will be designed so that additional universities, colleges, faculties, programs, academic terms, and subjects can be added without restructuring the entire application.
+The platform organizes materials across academic departments, programs, academic terms, and subjects rather than by institution or university.
 
 StuddyBuddy should make academic resources easy to discover through a structured academic hierarchy and search engine-friendly public pages.
 
@@ -219,11 +219,11 @@ All role and permission checks must be enforced on the server.
 
 ## 4.1 Required Hierarchy
 
-The platform must support the following logical structure:
+The platform organizes academic offerings by degree/program:
 
-**University → Faculty / Department → Program / Course → Academic Term → Subject → Resource**
+**Program / Degree → Branch / Specialization (where applicable) → Semester / Term → Subject → Study Materials**
 
-A university may have multiple faculties or departments. Each faculty or department may contain multiple programs. Programs contain configurable academic terms and subjects.
+Programs without branches (such as B.Sc., BBA, B.Com., BCA) navigate directly to Semester selection. Common subjects and resources can be shared across branches without duplicating files.
 
 The data model must accommodate universities that organize their academic offerings differently.
 

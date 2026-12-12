@@ -36,7 +36,7 @@ describe('Automatic Academic File Classification & Reclassification', () => {
   it('inherits program and semester from student profile context when missing in filename', () => {
     const filename = 'Assignment_Solutions_Chapter3.pdf';
     const studentProfile = {
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       programId: 'prog-bca',
       currentSemester: 'Semester 4',
     };
@@ -46,7 +46,7 @@ describe('Automatic Academic File Classification & Reclassification', () => {
     expect(result.suggestedCategory).toBe('Assignment Solution');
     expect(result.suggestedProgramId).toBe('prog-bca');
     expect(result.suggestedAcademicTermId).toBe('term-4');
-    expect(result.suggestedUniversityId).toBe('parul-university');
+    expect(result.suggestedUniversityId).toBe('engineering-technology');
   });
 
   it('flags vague or unidentifiable filenames as uncertain to prevent silent misclassification', () => {
@@ -64,7 +64,7 @@ describe('Automatic Academic File Classification & Reclassification', () => {
     const resource = await createResource({
       title: 'Sample Test Notes',
       description: 'Initial notes upload',
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       facultyId: 'engineering-technology',
       programId: 'prog-btech-cse',
       academicTermId: 'term-1',

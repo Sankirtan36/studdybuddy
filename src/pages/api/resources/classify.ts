@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const fullUser = await findUserById(locals.user.id);
       if (fullUser) {
         studentProfile = {
-          universityId: fullUser.universityId || 'parul-university',
+          departmentId: fullUser.departmentId || 'engineering-technology',
           programId: fullUser.programId || 'prog-btech-cse',
           currentSemester: fullUser.currentSemester || 'Semester 1',
         };

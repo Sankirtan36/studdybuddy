@@ -1,5 +1,6 @@
 import { getDb, ensureIndexes } from './mongo';
-import type { University, Faculty, Program, AcademicTerm, Subject } from '../../types';
+import { SEED_PROGRAMS, SEED_BRANCHES, SEED_SUBJECTS } from './catalogData';
+import type { Program, Branch, Subject } from '../../types';
 
 export const INITIAL_ACADEMIC_GROUPS = [
   {
@@ -475,130 +476,54 @@ export const INITIAL_ACADEMIC_GROUPS = [
  * Idempotently seed Parul University and its 20 academic groups.
  */
 export async function seedAcademicCatalog(): Promise<{
-  universitiesCreated: number;
-  facultiesCreated: number;
+  departmentsCreated: number;
   programsCreated: number;
+  branchesCreated: number;
   termsCreated: number;
   subjectsCreated: number;
 }> {
   const db = await getDb();
   await ensureIndexes();
 
-  let counts = {
-    universitiesCreated: 0,
-    facultiesCreated: 0,
+  const counts = {
+    departmentsCreated: 0,
     programsCreated: 0,
+    branchesCreated: 0,
     termsCreated: 0,
     subjectsCreated: 0,
   };
 
   const now = new Date();
 
-  // 1. Upsert Parul University
-  const uniDoc: Partial<University> = {
-    name: 'Parul University',
-    slug: 'parul-university',
-    location: 'Vadodara, Gujarat, India',
-    description: 'A leading multi-disciplinary university in Gujarat offering undergraduate, postgraduate and doctoral programs.',
-    websiteUrl: 'https://paruluniversity.ac.in',
-    isActive: true,
-    updatedAt: now,
-  };
-
-  const uniRes = await db.collection('universities').findOneAndUpdate(
-    { slug: 'parul-university' },
-    { $set: uniDoc, $setOnInsert: { createdAt: now } },
-    { upsert: true, returnDocument: 'after' }
-  );
-
-  const universityId = (uniRes?._id || (await db.collection('universities').findOne({ slug: 'parul-university' }))?._id)!.toString();
-  counts.universitiesCreated = 1;
-
-  // 2. Iterate each Academic Group (Faculty)
-  for (const group of INITIAL_ACADEMIC_GROUPS) {
-    const facDoc: Partial<Faculty> = {
-      universityId,
-      name: group.name,
-      slug: group.slug,
-      isActive: true,
-      updatedAt: now,
-    };
-
-    const facRes = await db.collection('faculties').findOneAndUpdate(
-      { universityId, slug: group.slug },
-      { $set: facDoc, $setOnInsert: { createdAt: now } },
-      { upsert: true, returnDocument: 'after' }
+  for (const prog of SEED_PROGRAMS) {
+    const { _id, ...progFields } = prog;
+    await db.collection('programs').findOneAndUpdate(
+      { slug: prog.slug },
+      { $set: { ...progFields, updatedAt: now }, $setOnInsert: { createdAt: now } },
+      { upsert: true }
     );
+    counts.programsCreated++;
+    counts.termsCreated += prog.totalTerms;
+  }
 
-    const facultyId = (facRes?._id || (await db.collection('faculties').findOne({ universityId, slug: group.slug }))?._id)!.toString();
-    counts.facultiesCreated++;
+  for (const branch of SEED_BRANCHES) {
+    const { _id, ...branchFields } = branch;
+    await db.collection('branches').findOneAndUpdate(
+      { programId: branch.programId, slug: branch.slug },
+      { $set: { ...branchFields, updatedAt: now }, $setOnInsert: { createdAt: now } },
+      { upsert: true }
+    );
+    counts.branchesCreated++;
+  }
 
-    // 3. Upsert Programs
-    for (const prog of group.programs) {
-      const progDoc: Partial<Program> = {
-        universityId,
-        facultyId,
-        name: prog.name,
-        slug: prog.slug,
-        code: prog.code,
-        structureType: prog.structureType,
-        durationYears: prog.durationYears,
-        totalTerms: prog.totalTerms,
-        isActive: true,
-        updatedAt: now,
-      };
-
-      const progRes = await db.collection('programs').findOneAndUpdate(
-        { universityId, facultyId, slug: prog.slug },
-        { $set: progDoc, $setOnInsert: { createdAt: now } },
-        { upsert: true, returnDocument: 'after' }
-      );
-
-      const programId = (progRes?._id || (await db.collection('programs').findOne({ universityId, facultyId, slug: prog.slug }))?._id)!.toString();
-      counts.programsCreated++;
-
-      // 4. Upsert Terms and Subjects
-      let orderIndex = 1;
-      for (const [termName, subjectList] of Object.entries(prog.subjects)) {
-        const termDoc: Partial<AcademicTerm> = {
-          programId,
-          name: termName,
-          orderIndex,
-          isActive: true,
-          updatedAt: now,
-        };
-
-        const termRes = await db.collection('academicTerms').findOneAndUpdate(
-          { programId, orderIndex },
-          { $set: termDoc, $setOnInsert: { createdAt: now } },
-          { upsert: true, returnDocument: 'after' }
-        );
-
-        const academicTermId = (termRes?._id || (await db.collection('academicTerms').findOne({ programId, orderIndex }))?._id)!.toString();
-        counts.termsCreated++;
-        orderIndex++;
-
-        // 5. Upsert Subjects
-        for (const subj of subjectList) {
-          const subjDoc: Partial<Subject> = {
-            programId,
-            academicTermId,
-            name: subj.name,
-            slug: subj.slug,
-            code: subj.code,
-            isActive: true,
-            updatedAt: now,
-          };
-
-          await db.collection('subjects').findOneAndUpdate(
-            { programId, academicTermId, slug: subj.slug },
-            { $set: subjDoc, $setOnInsert: { createdAt: now } },
-            { upsert: true }
-          );
-          counts.subjectsCreated++;
-        }
-      }
-    }
+  for (const subj of SEED_SUBJECTS) {
+    const { _id, ...subjFields } = subj;
+    await db.collection('subjects').findOneAndUpdate(
+      { slug: subj.slug },
+      { $set: { ...subjFields, updatedAt: now }, $setOnInsert: { createdAt: now } },
+      { upsert: true }
+    );
+    counts.subjectsCreated++;
   }
 
   return counts;

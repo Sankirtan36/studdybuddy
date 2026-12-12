@@ -26,32 +26,32 @@ const staffNavLinks = [
 const navLinks = isStaff ? staffNavLinks : studentNavLinks;
 ---
 
-<header class="sticky top-0 z-50 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md transition-colors duration-200">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+<header class="sticky top-0 z-50 w-full border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8]/95 dark:bg-[#1C202B]/95 backdrop-blur-sm transition-colors duration-150">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
     <!-- Brand Logo -->
-    <a href={isStaff ? "/admin" : "/"} class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded-lg p-1">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-sky-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-200">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <a href={isStaff ? "/admin" : "/"} class="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#4F46E5] rounded-lg py-1 pr-1.5">
+      <div class="w-8 h-8 rounded-lg bg-[#4F46E5] dark:bg-[#A5A0FF] flex items-center justify-center text-white dark:text-[#171923] shrink-0">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
         </svg>
       </div>
-      <div class="flex flex-col">
-        <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-sky-600 dark:from-indigo-400 dark:to-sky-400 bg-clip-text text-transparent">StuddyBuddy</span>
-        <span class="text-[10px] font-medium tracking-wider text-slate-500 dark:text-slate-400 uppercase">Academic Resources</span>
+      <div class="flex flex-col leading-none">
+        <span class="text-base font-semibold tracking-tight text-[#373B46] dark:text-[#E5E7EB]">StuddyBuddy</span>
+        <span class="text-[10px] font-medium tracking-wide text-[#656873] dark:text-[#A1A1AA] mt-0.5">Academic Resources</span>
       </div>
     </a>
 
     <!-- Desktop Nav Links -->
-    <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600 dark:text-slate-300">
+    <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
       {navLinks.map((item) => {
         const isActive = currentPath === item.href || (item.href !== '/' && currentPath.startsWith(item.href));
         return (
           <a
             href={item.href}
-            class={`px-3 py-2 rounded-lg transition-colors ${
+            class={`px-2.5 py-1.5 rounded-lg transition-colors duration-150 ${
               isActive
-                ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold'
-                : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#F0EEE7] dark:bg-[#2B3140] text-[#4F46E5] dark:text-[#A5A0FF] font-semibold'
+                : 'text-[#656873] dark:text-[#A1A1AA] hover:bg-[#F0EEE7]/70 dark:hover:bg-[#2D3342] hover:text-[#373B46] dark:hover:text-[#E5E7EB]'
             }`}
           >
             {item.label}
@@ -61,18 +61,18 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
     </nav>
 
     <!-- Right Actions -->
-    <div class="flex items-center gap-2 sm:gap-3">
+    <div class="flex items-center gap-2">
       <!-- Dark/Light Theme Toggle -->
       <button
         id="theme-toggle-btn"
         type="button"
         aria-label="Toggle dark mode"
-        class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-all shrink-0 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        class="w-8 h-8 flex items-center justify-center rounded-lg text-[#656873] hover:text-[#373B46] dark:text-[#A1A1AA] dark:hover:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] border border-[#E9E5DC] dark:border-[#343A48] transition-colors duration-150 shrink-0 focus:outline-none focus:ring-2 focus:ring-[#4F46E5] cursor-pointer"
       >
-        <svg id="theme-icon-sun" class="w-4.5 h-4.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;">
+        <svg id="theme-icon-sun" class="w-4 h-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 9H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
-        <svg id="theme-icon-moon" class="w-4.5 h-4.5 shrink-0 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: block;">
+        <svg id="theme-icon-moon" class="w-4 h-4 shrink-0 text-[#4F46E5] dark:text-[#A5A0FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: block;">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
       </button>
@@ -84,16 +84,16 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
             id="notif-bell-btn"
             type="button"
             aria-label="Campus announcements and notifications"
-            class="relative w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 transition-all shrink-0 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+            class="relative w-8 h-8 flex items-center justify-center rounded-lg text-[#656873] hover:text-[#373B46] dark:text-[#A1A1AA] dark:hover:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] border border-[#E9E5DC] dark:border-[#343A48] transition-colors duration-150 shrink-0 focus:outline-none focus:ring-2 focus:ring-[#4F46E5] cursor-pointer"
             title="Announcements & Notifications"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
             <!-- Unread Badge -->
             <span
               id="notif-badge"
-              class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px] font-black text-white bg-rose-500 rounded-full items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-sm animate-pulse"
+              class="hidden absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 text-[10px] font-bold text-white bg-rose-600 rounded-full items-center justify-center ring-2 ring-[#FCFBF8] dark:ring-[#1C202B]"
             >
               0
             </span>
@@ -102,38 +102,38 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
           <!-- Notification Dropdown Panel -->
           <div
             id="notif-dropdown"
-            class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 z-50 overflow-hidden text-left"
+            class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] bg-[#FCFBF8] dark:bg-[#242936] rounded-xl shadow-lg border border-[#E9E5DC] dark:border-[#343A48] z-50 overflow-hidden text-left"
           >
             <!-- Header -->
-            <div class="p-3.5 px-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800/50">
+            <div class="px-4 py-2.5 border-b border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-between bg-[#F7F5EF] dark:bg-[#1C202B]">
               <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#4F46E5] dark:bg-[#A5A0FF]"></span>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-[#373B46] dark:text-[#E5E7EB]">
                   Announcements
                 </h3>
-                <span id="notif-unread-count-pill" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                <span id="notif-unread-count-pill" class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#F0EEE7] dark:bg-[#2B3140] text-[#4F46E5] dark:text-[#A5A0FF]">
                   0 new
                 </span>
               </div>
               <button
                 id="notif-mark-all-read"
                 type="button"
-                class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                class="text-xs font-medium text-[#4F46E5] dark:text-[#A5A0FF] hover:underline cursor-pointer"
               >
                 Mark all as read
               </button>
             </div>
 
             <!-- Notification Items Container -->
-            <div id="notif-items-container" class="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
-              <div class="p-8 text-center text-xs text-slate-400">
+            <div id="notif-items-container" class="max-h-96 overflow-y-auto divide-y divide-[#E9E5DC] dark:divide-[#343A48]">
+              <div class="p-6 text-center text-xs text-[#656873] dark:text-[#A1A1AA]">
                 Loading platform notifications...
               </div>
             </div>
 
             <!-- Footer Banner -->
-            <div class="px-4 py-2 bg-slate-50/60 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800/80 text-center text-[10px] text-slate-400 font-medium">
-              <span>📢 Official broadcasts delivered to all users & guests</span>
+            <div class="px-4 py-2 bg-[#F7F5EF] dark:bg-[#1C202B] border-t border-[#E9E5DC] dark:border-[#343A48] text-center text-[11px] text-[#656873] dark:text-[#A1A1AA]">
+              <span>Official broadcasts delivered to all users &amp; guests</span>
             </div>
           </div>
         </div>
@@ -143,9 +143,9 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
       {!isStaff && (
         <a
           href="/upload"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-600/20 transition-all hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          class="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-white bg-[#4F46E5] hover:bg-[#4338ca] transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
           <span>Upload</span>
@@ -159,14 +159,14 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
             <div class="flex items-center gap-2">
               <a
                 href="/admin"
-                class="px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-600 to-indigo-600 text-white shadow-sm flex items-center gap-1.5 hover:scale-105 transition-transform"
+                class="h-8 px-3 text-xs font-semibold rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white flex items-center gap-1.5 transition-colors duration-150"
               >
-                <span>⚙️ Admin Panel</span>
+                <span>Admin Panel</span>
               </a>
               <form action="/api/auth/logout" method="POST" class="inline">
                 <button
                   type="submit"
-                  class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  class="h-8 px-2.5 text-xs font-medium rounded-lg border border-[#E9E5DC] dark:border-[#343A48] text-[#656873] dark:text-[#A1A1AA] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer transition-colors duration-150"
                 >
                   Logout
                 </button>
@@ -175,12 +175,12 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
           ) : (
             <a
               href="/dashboard"
-              class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              class="flex items-center gap-2 h-8 px-2 rounded-lg hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] transition-colors duration-150"
             >
-              <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center border border-indigo-200 dark:border-indigo-800">
+              <div class="w-6 h-6 rounded-md bg-[#F0EEE7] dark:bg-[#2B3140] text-[#4F46E5] dark:text-[#A5A0FF] font-semibold text-xs flex items-center justify-center border border-[#E9E5DC] dark:border-[#343A48]">
                 {user.displayName?.charAt(0).toUpperCase() || 'U'}
               </div>
-              <span class="hidden md:inline text-sm font-medium text-slate-700 dark:text-slate-200">{user.displayName}</span>
+              <span class="hidden md:inline text-xs font-medium text-[#373B46] dark:text-[#E5E7EB]">{user.displayName}</span>
             </a>
           )}
         </div>
@@ -188,13 +188,13 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
         <div class="flex items-center gap-1.5">
           <a
             href="/login"
-            class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            class="h-8 inline-flex items-center px-2.5 rounded-lg text-xs font-medium text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] transition-colors duration-150"
           >
             Sign In
           </a>
           <a
             href="/register"
-            class="hidden md:inline-flex px-3 py-1.5 rounded-lg text-sm font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors"
+            class="hidden md:inline-flex items-center h-8 px-3 rounded-lg text-xs font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#F0EEE7] dark:bg-[#2B3140] hover:bg-[#E9E5DC] dark:hover:bg-[#343A48] border border-[#E9E5DC] dark:border-[#343A48] transition-colors duration-150"
           >
             Sign Up
           </a>
@@ -206,9 +206,9 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
         id="mobile-menu-btn"
         type="button"
         aria-label="Open mobile menu"
-        class="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+        class="md:hidden w-8 h-8 flex items-center justify-center rounded-lg text-[#656873] dark:text-[#A1A1AA] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
@@ -216,11 +216,11 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
   </div>
 
   <!-- Mobile Drawer Menu -->
-  <div id="mobile-menu" class="hidden md:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 space-y-2">
+  <div id="mobile-menu" class="hidden md:hidden border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#1C202B] px-4 py-3 space-y-1">
     {navLinks.map((item) => (
       <a
         href={item.href}
-        class="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+        class="block px-3 py-2 rounded-lg text-sm font-medium text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
       >
         {item.label}
       </a>
@@ -228,16 +228,16 @@ const navLinks = isStaff ? staffNavLinks : studentNavLinks;
     {!isStaff && (
       <a
         href="/upload"
-        class="block px-3 py-2 rounded-lg text-base font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50"
+        class="block px-3 py-2 rounded-lg text-sm font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#F0EEE7] dark:bg-[#2B3140]"
       >
         Upload Resource
       </a>
     )}
     {isStaff && (
-      <form action="/api/auth/logout" method="POST" class="pt-2">
+      <form action="/api/auth/logout" method="POST" class="pt-1">
         <button
           type="submit"
-          class="w-full text-left px-3 py-2 rounded-lg text-base font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+          class="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
         >
           Sign Out of Admin
         </button>

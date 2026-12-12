@@ -38,7 +38,7 @@ describe('Role-Based Access Control (RBAC) & Ownership Security', () => {
       title: 'Student A DSA Notes',
       contributorId: 'usr-student-a',
       contributorName: 'Student A',
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       facultyId: 'fac-engineering-technology',
       programId: 'prog-btech-cse',
       academicTermId: 'term-2',

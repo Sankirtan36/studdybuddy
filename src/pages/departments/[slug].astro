@@ -1,0 +1,12 @@
+---
+import { normalizeProgramAndBranch } from '../../server/repositories/catalogRepository';
+
+const { slug } = Astro.params;
+const { programSlug, branchSlug } = normalizeProgramAndBranch(undefined, undefined, slug);
+
+if (programSlug) {
+  return Astro.redirect(branchSlug ? `/programs/${programSlug}/${branchSlug}` : `/programs/${programSlug}`, 301);
+}
+
+return Astro.redirect('/', 302);
+---

@@ -1,0 +1,1008 @@
+---
+interface Props {
+  previewUrl: string;
+  title: string;
+  resourceId?: string;
+  userId?: string;
+}
+
+const { previewUrl, title, resourceId = 'default', userId = 'guest' } = Astro.props;
+---
+
+<div
+  id="pdf-reader-root"
+  data-preview-url={previewUrl}
+  data-resource-id={resourceId}
+  data-user-id={userId}
+  class="rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] overflow-hidden flex flex-col"
+>
+  <!-- Reader Toolbar -->
+  <div class="px-3 py-2.5 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#1C202B] flex flex-wrap items-center justify-between gap-2 text-xs">
+    <!-- Left: Page Navigation -->
+    <div class="flex items-center gap-1.5">
+      <button
+        id="pdf-prev-btn"
+        type="button"
+        title="Previous page"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] disabled:opacity-40 cursor-pointer"
+      >
+        ←
+      </button>
+      <div class="flex items-center gap-1 text-[#656873] dark:text-[#A1A1AA]">
+        <input
+          id="pdf-page-input"
+          type="number"
+          min="1"
+          value="1"
+          aria-label="Current page number"
+          class="w-12 h-8 px-1.5 text-center rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] font-medium focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+        />
+        <span>/</span>
+        <span id="pdf-total-pages" class="font-medium text-[#373B46] dark:text-[#E5E7EB]">-</span>
+      </div>
+      <button
+        id="pdf-next-btn"
+        type="button"
+        title="Next page"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] disabled:opacity-40 cursor-pointer"
+      >
+        →
+      </button>
+    </div>
+
+    <!-- Center: Zoom & Fit Controls -->
+    <div class="flex items-center gap-1 flex-wrap">
+      <button
+        id="pdf-zoom-out"
+        type="button"
+        title="Zoom out"
+        class="h-8 w-8 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-semibold cursor-pointer"
+      >
+        −
+      </button>
+      <span id="pdf-zoom-label" class="min-w-[46px] text-center font-medium text-[#373B46] dark:text-[#E5E7EB]">
+        100%
+      </span>
+      <button
+        id="pdf-zoom-in"
+        type="button"
+        title="Zoom in"
+        class="h-8 w-8 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-semibold cursor-pointer"
+      >
+        +
+      </button>
+      <button
+        id="pdf-fit-width"
+        type="button"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Fit Width
+      </button>
+      <button
+        id="pdf-fit-page"
+        type="button"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Fit Page
+      </button>
+    </div>
+
+    <!-- Right: Hand, Highlighter (5 colors), View Mode, Reading Theme, Search, Fullscreen -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button
+        id="pdf-hand-btn"
+        type="button"
+        title="Hand Tool: Drag to move/pan zoomed PDF"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer inline-flex items-center gap-1.5"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+        </svg>
+        <span id="pdf-hand-label">Hand</span>
+      </button>
+
+      <!-- 5-Color Point Highlighter -->
+      <div class="h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] inline-flex items-center gap-1.5" title="Select text and pick a highlight color (click again to toggle auto-highlight)">
+        <span class="text-[11px] font-medium text-[#656873] dark:text-[#A1A1AA] hidden sm:inline">Highlight:</span>
+        <button type="button" data-hl-color="yellow" title="Yellow highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#FACC15] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+        <button type="button" data-hl-color="green" title="Green highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#4ADE80] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+        <button type="button" data-hl-color="blue" title="Blue highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#60A5FA] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+        <button type="button" data-hl-color="pink" title="Pink highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#F472B6] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+        <button type="button" data-hl-color="orange" title="Orange highlight" class="hl-color-btn w-4 h-4 rounded-full bg-[#FB923C] border border-black/15 cursor-pointer transition-transform hover:scale-110"></button>
+      </div>
+
+      <button
+        id="pdf-view-mode"
+        type="button"
+        title="Toggle Continuous Scroll / Single Page"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Continuous
+      </button>
+      <button
+        id="pdf-reading-theme"
+        type="button"
+        title="Toggle Light / Dark reading mode"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Dark Reader
+      </button>
+      <button
+        id="pdf-search-toggle"
+        type="button"
+        title="Search inside PDF"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Find
+      </button>
+      <button
+        id="pdf-fullscreen-btn"
+        type="button"
+        title="Toggle Fullscreen"
+        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Fullscreen
+      </button>
+    </div>
+  </div>
+
+  <!-- Search Inside PDF Bar -->
+  <div id="pdf-search-bar" class="hidden px-3 py-2 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] flex flex-wrap items-center gap-2 text-xs">
+    <input
+      id="pdf-find-input"
+      type="text"
+      placeholder="Find text in document..."
+      class="flex-1 min-w-[180px] h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#1C202B] text-[#373B46] dark:text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+    />
+    <button
+      id="pdf-find-btn"
+      type="button"
+      class="h-8 px-3 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold cursor-pointer"
+    >
+      Search
+    </button>
+    <button
+      id="pdf-find-prev"
+      type="button"
+      class="h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] text-[#373B46] dark:text-[#E5E7EB] cursor-pointer"
+      title="Previous match"
+    >
+      ↑
+    </button>
+    <button
+      id="pdf-find-next"
+      type="button"
+      class="h-8 px-2 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] text-[#373B46] dark:text-[#E5E7EB] cursor-pointer"
+      title="Next match"
+    >
+      ↓
+    </button>
+    <span id="pdf-find-status" class="text-[#656873] dark:text-[#A1A1AA]"></span>
+  </div>
+
+  <!-- PDF Viewport -->
+  <div
+    id="pdf-viewport"
+    aria-label={`PDF Reader for ${title}`}
+    class="relative flex-1 overflow-auto bg-[#EFECE4] dark:bg-[#12141C] p-4 sm:p-6 min-h-[540px] max-h-[78vh] transition-colors"
+  >
+    <div id="pdf-loading" class="py-16 text-center text-xs text-[#656873] dark:text-[#A1A1AA]">
+      Loading document preview...
+    </div>
+    <div id="pdf-error" class="hidden py-16 text-center text-xs text-rose-600 dark:text-rose-400"></div>
+    <div id="pdf-pages-container" class="min-w-full w-max flex flex-col items-center gap-4"></div>
+  </div>
+</div>
+
+<style is:global>
+  .pdf-page-wrapper {
+    position: relative;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pdf-highlights-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .pdf-hl-rect {
+    position: absolute;
+    border-radius: 2px;
+    pointer-events: auto;
+  }
+  .pdf-hl-rect[data-color="yellow"] { background-color: rgba(250, 204, 21, 0.42); }
+  .pdf-hl-rect[data-color="green"]  { background-color: rgba(74, 222, 128, 0.38); }
+  .pdf-hl-rect[data-color="blue"]   { background-color: rgba(96, 165, 250, 0.38); }
+  .pdf-hl-rect[data-color="pink"]   { background-color: rgba(244, 114, 182, 0.38); }
+  .pdf-hl-rect[data-color="orange"] { background-color: rgba(251, 146, 60, 0.42); }
+  .pdf-hl-remove-btn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms;
+    z-index: 5;
+  }
+  .pdf-hl-rect:hover .pdf-hl-remove-btn {
+    opacity: 1;
+  }
+  #pdf-reader-root.reader-dark-mode #pdf-viewport {
+    background-color: #0e1017;
+  }
+  #pdf-reader-root.reader-dark-mode .pdf-page-wrapper canvas {
+    filter: invert(0.9) hue-rotate(180deg);
+  }
+  .pdf-text-layer {
+    color-scheme: only light;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: clip;
+    opacity: 1;
+    line-height: 1;
+    letter-spacing: normal;
+    word-spacing: normal;
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    text-align: initial;
+    transform-origin: 0 0;
+    --min-font-size: 1;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .pdf-text-layer :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .pdf-text-layer > :not(.markedContent),
+  .pdf-text-layer .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+  .pdf-text-layer .markedContent {
+    display: contents;
+  }
+  .pdf-text-layer span::selection,
+  .pdf-text-layer ::selection {
+    background: rgba(59, 130, 246, 0.35);
+    color: transparent;
+  }
+  .pdf-text-layer mark.pdf-match-highlight {
+    background-color: rgba(250, 204, 21, 0.6);
+    color: transparent;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.7);
+  }
+  .pdf-text-layer mark.pdf-match-active {
+    background-color: rgba(79, 70, 229, 0.45);
+    color: transparent;
+    outline: 2px solid #4F46E5;
+    border-radius: 2px;
+  }
+  #pdf-reader-root.hand-mode #pdf-viewport,
+  #pdf-reader-root.hand-mode #pdf-viewport * {
+    cursor: grab !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: none !important;
+  }
+  #pdf-reader-root.hand-mode #pdf-viewport.is-panning,
+  #pdf-reader-root.hand-mode #pdf-viewport.is-panning * {
+    cursor: grabbing !important;
+  }
+  #pdf-reader-root.hand-mode .pdf-text-layer,
+  #pdf-reader-root.hand-mode .pdf-highlights-layer {
+    pointer-events: none;
+  }
+  #pdf-reader-root:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    border: none;
+  }
+  #pdf-reader-root:fullscreen #pdf-viewport {
+    max-height: none;
+    min-height: 0;
+    flex: 1 1 auto;
+    height: 100%;
+  }
+</style>
+
+<script>
+  import * as pdfjsLib from 'pdfjs-dist';
+  import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+  const root = document.getElementById('pdf-reader-root') as HTMLDivElement;
+  const previewUrl = root?.dataset.previewUrl || '';
+  const resourceId = root?.dataset.resourceId || 'default';
+  const userId = root?.dataset.userId || 'guest';
+  const viewportEl = document.getElementById('pdf-viewport') as HTMLDivElement;
+  const pagesContainer = document.getElementById('pdf-pages-container') as HTMLDivElement;
+  const loadingEl = document.getElementById('pdf-loading') as HTMLDivElement;
+  const errorEl = document.getElementById('pdf-error') as HTMLDivElement;
+
+  const prevBtn = document.getElementById('pdf-prev-btn') as HTMLButtonElement;
+  const nextBtn = document.getElementById('pdf-next-btn') as HTMLButtonElement;
+  const pageInput = document.getElementById('pdf-page-input') as HTMLInputElement;
+  const totalPagesEl = document.getElementById('pdf-total-pages') as HTMLSpanElement;
+
+  const zoomOutBtn = document.getElementById('pdf-zoom-out') as HTMLButtonElement;
+  const zoomInBtn = document.getElementById('pdf-zoom-in') as HTMLButtonElement;
+  const zoomLabel = document.getElementById('pdf-zoom-label') as HTMLSpanElement;
+  const fitWidthBtn = document.getElementById('pdf-fit-width') as HTMLButtonElement;
+  const fitPageBtn = document.getElementById('pdf-fit-page') as HTMLButtonElement;
+
+  const handBtn = document.getElementById('pdf-hand-btn') as HTMLButtonElement;
+  const handLabel = document.getElementById('pdf-hand-label') as HTMLSpanElement;
+  const hlColorButtons = document.querySelectorAll('.hl-color-btn') as NodeListOf<HTMLButtonElement>;
+  const viewModeBtn = document.getElementById('pdf-view-mode') as HTMLButtonElement;
+  const readingThemeBtn = document.getElementById('pdf-reading-theme') as HTMLButtonElement;
+  const searchToggleBtn = document.getElementById('pdf-search-toggle') as HTMLButtonElement;
+  const fullscreenBtn = document.getElementById('pdf-fullscreen-btn') as HTMLButtonElement;
+
+  const searchBar = document.getElementById('pdf-search-bar') as HTMLDivElement;
+  const findInput = document.getElementById('pdf-find-input') as HTMLInputElement;
+  const findBtn = document.getElementById('pdf-find-btn') as HTMLButtonElement;
+  const findPrevBtn = document.getElementById('pdf-find-prev') as HTMLButtonElement;
+  const findNextBtn = document.getElementById('pdf-find-next') as HTMLButtonElement;
+  const findStatus = document.getElementById('pdf-find-status') as HTMLSpanElement;
+
+  type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'orange';
+  interface SavedHighlight {
+    id: string;
+    pageNumber: number;
+    color: HighlightColor;
+    text: string;
+    rects: Array<{ x: number; y: number; w: number; h: number }>;
+    createdAt: number;
+  }
+
+  let pdfDoc: pdfjsLib.PDFDocumentProxy | null = null;
+  let currentPage = 1;
+  let totalPages = 0;
+  let scale = 1.1;
+  let viewMode: 'continuous' | 'single' = 'continuous';
+  let darkReader = document.documentElement.classList.contains('dark');
+  let handMode = false;
+  let activeHighlightColor: HighlightColor | null = null;
+  let savedHighlights: SavedHighlight[] = [];
+  let renderGeneration = 0;
+  let matchingPages: number[] = [];
+  let matchCursor = -1;
+  let activeSearchQuery = '';
+
+  const HL_STORAGE_KEY = `studdybuddy_pdf_highlights_${userId}_${resourceId}`;
+
+  function loadLocalHighlights(): SavedHighlight[] {
+    try {
+      const raw = localStorage.getItem(HL_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function persistHighlights() {
+    try {
+      localStorage.setItem(HL_STORAGE_KEY, JSON.stringify(savedHighlights));
+    } catch {}
+    if (userId && userId !== 'guest' && resourceId) {
+      fetch(`/api/resources/${encodeURIComponent(resourceId)}/highlights`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ highlights: savedHighlights }),
+      }).catch(() => {});
+    }
+  }
+
+  async function initHighlights() {
+    savedHighlights = loadLocalHighlights();
+    if (userId && userId !== 'guest' && resourceId) {
+      try {
+        const res = await fetch(`/api/resources/${encodeURIComponent(resourceId)}/highlights`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.highlights) && data.highlights.length > 0) {
+            savedHighlights = data.highlights;
+            try {
+              localStorage.setItem(HL_STORAGE_KEY, JSON.stringify(savedHighlights));
+            } catch {}
+          }
+        }
+      } catch {}
+    }
+    pagesContainer.querySelectorAll('.pdf-page-wrapper').forEach((w) => {
+      renderPageHighlights(w as HTMLElement);
+    });
+  }
+
+  function renderPageHighlights(wrapper: HTMLElement) {
+    const pageNum = Number(wrapper.dataset.pageNumber || '0');
+    if (!pageNum) return;
+    let layer = wrapper.querySelector('.pdf-highlights-layer') as HTMLDivElement | null;
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'pdf-highlights-layer';
+      wrapper.appendChild(layer);
+    }
+    layer.innerHTML = '';
+
+    const pageHls = savedHighlights.filter((h) => h.pageNumber === pageNum);
+    pageHls.forEach((hl) => {
+      hl.rects.forEach((r, idx) => {
+        const div = document.createElement('div');
+        div.className = 'pdf-hl-rect';
+        div.dataset.color = hl.color;
+        div.style.left = `${(r.x * 100).toFixed(4)}%`;
+        div.style.top = `${(r.y * 100).toFixed(4)}%`;
+        div.style.width = `${(r.w * 100).toFixed(4)}%`;
+        div.style.height = `${(r.h * 100).toFixed(4)}%`;
+        div.title = hl.text ? `"${hl.text.slice(0, 80)}"` : 'Highlight';
+
+        if (idx === 0) {
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'pdf-hl-remove-btn';
+          rmBtn.textContent = '×';
+          rmBtn.title = 'Remove highlight';
+          rmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            savedHighlights = savedHighlights.filter((item) => item.id !== hl.id);
+            persistHighlights();
+            renderPageHighlights(wrapper);
+          });
+          div.appendChild(rmBtn);
+        }
+        layer!.appendChild(div);
+      });
+    });
+  }
+
+  function highlightCurrentSelection(color: HighlightColor): boolean {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return false;
+    const range = sel.getRangeAt(0);
+    const text = sel.toString().trim();
+    if (!text) return false;
+
+    const startNode = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : (range.startContainer as HTMLElement);
+    const wrapper = startNode?.closest('.pdf-page-wrapper') as HTMLElement | null;
+    if (!wrapper || !pagesContainer.contains(wrapper)) return false;
+
+    const pageNumber = Number(wrapper.dataset.pageNumber || '1');
+    const wrapRect = wrapper.getBoundingClientRect();
+    if (wrapRect.width <= 0 || wrapRect.height <= 0) return false;
+
+    const clientRects = Array.from(range.getClientRects()).filter((rc) => rc.width > 1 && rc.height > 1);
+    if (clientRects.length === 0) return false;
+
+    const rects = clientRects.map((rc) => ({
+      x: Math.max(0, (rc.left - wrapRect.left) / wrapRect.width),
+      y: Math.max(0, (rc.top - wrapRect.top) / wrapRect.height),
+      w: Math.min(1, rc.width / wrapRect.width),
+      h: Math.min(1, rc.height / wrapRect.height),
+    }));
+
+    // Remove any existing highlight on the same page that overlaps with the new selection
+    // so changing colors replaces the old highlight instead of stacking/darkening.
+    const rectsOverlap = (
+      a: { x: number; y: number; w: number; h: number },
+      b: { x: number; y: number; w: number; h: number }
+    ) => {
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      return ox > 0.002 && oy > 0.002;
+    };
+
+    savedHighlights = savedHighlights.filter((existing) => {
+      if (existing.pageNumber !== pageNumber) return true;
+      const overlaps = existing.rects.some((er) => rects.some((nr) => rectsOverlap(er, nr)));
+      return !overlaps;
+    });
+
+    savedHighlights.push({
+      id: `hl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      pageNumber,
+      color,
+      text,
+      rects,
+      createdAt: Date.now(),
+    });
+    persistHighlights();
+    renderPageHighlights(wrapper);
+    sel.removeAllRanges();
+    return true;
+  }
+
+  function escapeRegex(str: string) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function applySearchHighlights(container: HTMLElement) {
+    const spans = container.querySelectorAll('.pdf-text-layer span');
+    spans.forEach((span) => {
+      const el = span as HTMLElement;
+      const rawText = el.dataset.rawText ?? el.textContent ?? '';
+      if (!el.dataset.rawText) el.dataset.rawText = rawText;
+
+      if (!activeSearchQuery || !rawText.toLowerCase().includes(activeSearchQuery)) {
+        if (el.innerHTML !== rawText) {
+          el.textContent = rawText;
+        }
+        return;
+      }
+
+      const regex = new RegExp(`(${escapeRegex(activeSearchQuery)})`, 'gi');
+      const parts = rawText.split(regex);
+      el.innerHTML = '';
+      parts.forEach((part) => {
+        if (!part) return;
+        if (part.toLowerCase() === activeSearchQuery) {
+          const mark = document.createElement('mark');
+          mark.className = 'pdf-match-highlight';
+          mark.textContent = part;
+          el.appendChild(mark);
+        } else {
+          el.appendChild(document.createTextNode(part));
+        }
+      });
+    });
+  }
+
+  function refreshAllHighlights(activePage?: number) {
+    pagesContainer.querySelectorAll('.pdf-page-wrapper').forEach((wrapper) => {
+      applySearchHighlights(wrapper as HTMLElement);
+      if (activePage && Number((wrapper as HTMLElement).dataset.pageNumber) === activePage) {
+        const firstMatch = wrapper.querySelector('mark.pdf-match-highlight');
+        if (firstMatch) {
+          firstMatch.classList.add('pdf-match-active');
+          firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    });
+  }
+
+  if (darkReader && root) {
+    root.classList.add('reader-dark-mode');
+    if (readingThemeBtn) readingThemeBtn.textContent = 'Light Reader';
+  }
+
+  function updateNavState() {
+    if (pageInput) pageInput.value = String(currentPage);
+    if (totalPagesEl) totalPagesEl.textContent = String(totalPages);
+    if (prevBtn) prevBtn.disabled = currentPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+  }
+
+  async function renderPage(pageNum: number, wrapper: HTMLDivElement, gen: number) {
+    if (!pdfDoc || gen !== renderGeneration) return;
+    if (wrapper.dataset.rendered === String(scale)) return;
+    wrapper.dataset.rendered = String(scale);
+
+    const page = await pdfDoc.getPage(pageNum);
+    if (gen !== renderGeneration) return;
+
+    const viewport = page.getViewport({ scale });
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    wrapper.innerHTML = '';
+    wrapper.style.width = `${viewport.width}px`;
+    wrapper.style.height = `${viewport.height}px`;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = Math.floor(viewport.width * dpr);
+    canvas.height = Math.floor(viewport.height * dpr);
+    canvas.style.width = `${viewport.width}px`;
+    canvas.style.height = `${viewport.height}px`;
+    wrapper.appendChild(canvas);
+
+    if (ctx) {
+      await page.render({
+        canvasContext: ctx,
+        canvas,
+        viewport,
+        transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+      }).promise;
+    }
+
+    // Text layer for text selection
+    try {
+      const textLayerDiv = document.createElement('div');
+      textLayerDiv.className = 'pdf-text-layer';
+      textLayerDiv.style.setProperty('--total-scale-factor', String(viewport.scale));
+      textLayerDiv.style.setProperty('--scale-factor', String(viewport.scale));
+      wrapper.appendChild(textLayerDiv);
+      const textContent = await page.getTextContent();
+      if (gen !== renderGeneration) return;
+      if ((pdfjsLib as any).TextLayer) {
+        const textLayer = new (pdfjsLib as any).TextLayer({
+          textContentSource: textContent,
+          container: textLayerDiv,
+          viewport,
+        });
+        await textLayer.render();
+      }
+      if (activeSearchQuery) {
+        applySearchHighlights(wrapper);
+      }
+    } catch {}
+    renderPageHighlights(wrapper);
+  }
+
+  async function renderPages() {
+    if (!pdfDoc) return;
+    renderGeneration++;
+    const gen = renderGeneration;
+    pagesContainer.innerHTML = '';
+
+    const pagesToShow =
+      viewMode === 'single'
+        ? [currentPage]
+        : Array.from({ length: totalPages }, (_, i) => i + 1);
+
+    const firstPage = await pdfDoc.getPage(pagesToShow[0]);
+    const defaultVp = firstPage.getViewport({ scale });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const target = entry.target as HTMLDivElement;
+            const pNum = parseInt(target.dataset.pageNumber || '1', 10);
+            renderPage(pNum, target, gen);
+          }
+        });
+      },
+      { root: viewportEl, rootMargin: '250px 0px' }
+    );
+
+    for (const pNum of pagesToShow) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'pdf-page-wrapper';
+      wrapper.dataset.pageNumber = String(pNum);
+      wrapper.style.width = `${defaultVp.width}px`;
+      wrapper.style.height = `${defaultVp.height}px`;
+      pagesContainer.appendChild(wrapper);
+
+      if (viewMode === 'single' || pNum <= 2) {
+        renderPage(pNum, wrapper, gen);
+      } else {
+        observer.observe(wrapper);
+      }
+    }
+
+    updateNavState();
+  }
+
+  function goToPage(target: number) {
+    if (!pdfDoc) return;
+    currentPage = Math.min(totalPages, Math.max(1, target));
+    updateNavState();
+    if (viewMode === 'single') {
+      renderPages();
+    } else {
+      const el = pagesContainer.querySelector(`[data-page-number="${currentPage}"]`) as HTMLElement | null;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  async function initReader() {
+    if (!previewUrl) return;
+    try {
+      const loadingTask = pdfjsLib.getDocument({
+        url: previewUrl,
+        disableRange: false,
+        disableStream: false,
+      });
+      pdfDoc = await loadingTask.promise;
+      totalPages = pdfDoc.numPages;
+      loadingEl?.classList.add('hidden');
+      await fitToWidth();
+      initHighlights();
+    } catch (err: any) {
+      loadingEl?.classList.add('hidden');
+      if (errorEl) {
+        errorEl.textContent = err?.message || 'Unable to load PDF preview.';
+        errorEl.classList.remove('hidden');
+      }
+    }
+  }
+
+  async function fitToWidth() {
+    if (!pdfDoc) return;
+    const page = await pdfDoc.getPage(currentPage);
+    const vp = page.getViewport({ scale: 1 });
+    const avail = Math.max(300, viewportEl.clientWidth - 48);
+    scale = Math.min(2.5, Math.max(0.5, avail / vp.width));
+    await renderPages();
+  }
+
+  async function fitToPage() {
+    if (!pdfDoc) return;
+    const page = await pdfDoc.getPage(currentPage);
+    const vp = page.getViewport({ scale: 1 });
+    const availW = Math.max(300, viewportEl.clientWidth - 48);
+    const availH = Math.max(320, viewportEl.clientHeight - 48);
+    scale = Math.min(2.5, Math.max(0.4, Math.min(availW / vp.width, availH / vp.height)));
+    await renderPages();
+  }
+
+  prevBtn?.addEventListener('click', () => goToPage(currentPage - 1));
+  nextBtn?.addEventListener('click', () => goToPage(currentPage + 1));
+  pageInput?.addEventListener('change', () => goToPage(parseInt(pageInput.value, 10) || 1));
+
+  async function zoomWithCenter(newScale: number) {
+    const prevScrollW = viewportEl.scrollWidth || 1;
+    const prevScrollH = viewportEl.scrollHeight || 1;
+    const centerRatioX = (viewportEl.scrollLeft + viewportEl.clientWidth / 2) / prevScrollW;
+    const centerRatioY = (viewportEl.scrollTop + viewportEl.clientHeight / 2) / prevScrollH;
+
+    scale = newScale;
+    await renderPages();
+
+    const nextScrollW = viewportEl.scrollWidth || 1;
+    const nextScrollH = viewportEl.scrollHeight || 1;
+    viewportEl.scrollLeft = Math.max(0, centerRatioX * nextScrollW - viewportEl.clientWidth / 2);
+    viewportEl.scrollTop = Math.max(0, centerRatioY * nextScrollH - viewportEl.clientHeight / 2);
+  }
+
+  zoomInBtn?.addEventListener('click', () => zoomWithCenter(Math.min(3.0, +(scale + 0.15).toFixed(2))));
+  zoomOutBtn?.addEventListener('click', () => zoomWithCenter(Math.max(0.4, +(scale - 0.15).toFixed(2))));
+  fitWidthBtn?.addEventListener('click', fitToWidth);
+  fitPageBtn?.addEventListener('click', fitToPage);
+
+  viewModeBtn?.addEventListener('click', async () => {
+    viewMode = viewMode === 'continuous' ? 'single' : 'continuous';
+    viewModeBtn.textContent = viewMode === 'continuous' ? 'Continuous' : 'Single Page';
+    await renderPages();
+  });
+
+  readingThemeBtn?.addEventListener('click', () => {
+    darkReader = !darkReader;
+    root.classList.toggle('reader-dark-mode', darkReader);
+    readingThemeBtn.textContent = darkReader ? 'Light Reader' : 'Dark Reader';
+  });
+
+  fullscreenBtn?.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      root.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    const isFs = document.fullscreenElement === root;
+    if (fullscreenBtn) {
+      fullscreenBtn.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+    }
+    if (isFs) {
+      fitToWidth();
+    }
+  });
+
+  // Hand / Pan Drag Tool
+  let isPanning = false;
+  let startX = 0;
+  let startY = 0;
+  let startScrollLeft = 0;
+  let startScrollTop = 0;
+
+  function setHandMode(enabled: boolean) {
+    handMode = enabled;
+    root.classList.toggle('hand-mode', handMode);
+    handBtn.classList.toggle('bg-[#FCFBF8]', !handMode);
+    handBtn.classList.toggle('dark:bg-[#242936]', !handMode);
+    handBtn.classList.toggle('text-[#373B46]', !handMode);
+    handBtn.classList.toggle('dark:text-[#E5E7EB]', !handMode);
+    handBtn.classList.toggle('border-[#E9E5DC]', !handMode);
+    handBtn.classList.toggle('dark:border-[#343A48]', !handMode);
+    handBtn.classList.toggle('bg-[#4F46E5]', handMode);
+    handBtn.classList.toggle('text-white', handMode);
+    handBtn.classList.toggle('border-[#4F46E5]', handMode);
+    if (handLabel) handLabel.textContent = handMode ? 'Hand: On' : 'Hand';
+  }
+
+  handBtn?.addEventListener('click', () => {
+    setHandMode(!handMode);
+    if (handMode) {
+      activeHighlightColor = null;
+      hlColorButtons.forEach((b) => b.classList.remove('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white'));
+    }
+  });
+
+  viewportEl?.addEventListener('mousedown', (e) => {
+    if (!handMode || e.button !== 0) return;
+    e.preventDefault();
+    isPanning = true;
+    viewportEl.classList.add('is-panning');
+    startX = e.clientX;
+    startY = e.clientY;
+    startScrollLeft = viewportEl.scrollLeft;
+    startScrollTop = viewportEl.scrollTop;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isPanning) return;
+    e.preventDefault();
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    viewportEl.scrollLeft = startScrollLeft - dx;
+    viewportEl.scrollTop = startScrollTop - dy;
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isPanning) return;
+    isPanning = false;
+    viewportEl.classList.remove('is-panning');
+  });
+
+  // Touch drag support for Hand mode
+  viewportEl?.addEventListener('touchstart', (e) => {
+    if (!handMode || e.touches.length !== 1) return;
+    isPanning = true;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startScrollLeft = viewportEl.scrollLeft;
+    startScrollTop = viewportEl.scrollTop;
+  }, { passive: true });
+
+  viewportEl?.addEventListener('touchmove', (e) => {
+    if (!isPanning || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    viewportEl.scrollLeft = startScrollLeft - dx;
+    viewportEl.scrollTop = startScrollTop - dy;
+  }, { passive: true });
+
+  viewportEl?.addEventListener('touchend', () => {
+    isPanning = false;
+  });
+
+  // 5-Color Point Highlighter Controls
+  hlColorButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const color = btn.dataset.hlColor as HighlightColor;
+      if (!color) return;
+
+      // Turn off hand mode if highlighting
+      if (handMode) setHandMode(false);
+
+      // If text is already selected, highlight it immediately
+      if (highlightCurrentSelection(color)) {
+        return;
+      }
+
+      // Otherwise toggle this color as active auto-highlighter
+      if (activeHighlightColor === color) {
+        activeHighlightColor = null;
+        btn.classList.remove('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white');
+      } else {
+        activeHighlightColor = color;
+        hlColorButtons.forEach((b) => b.classList.remove('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white'));
+        btn.classList.add('ring-2', 'ring-offset-1', 'ring-[#373B46]', 'dark:ring-white');
+      }
+    });
+  });
+
+  pagesContainer?.addEventListener('mouseup', () => {
+    if (!handMode && activeHighlightColor) {
+      highlightCurrentSelection(activeHighlightColor);
+    }
+  });
+
+  searchToggleBtn?.addEventListener('click', () => {
+    searchBar.classList.toggle('hidden');
+    if (!searchBar.classList.contains('hidden')) findInput.focus();
+  });
+
+  async function searchInPdf() {
+    if (!pdfDoc) {
+      if (findStatus) findStatus.textContent = 'PDF still loading...';
+      return;
+    }
+    const query = findInput.value.trim().toLowerCase();
+    activeSearchQuery = query;
+    if (!query) {
+      matchingPages = [];
+      matchCursor = -1;
+      findStatus.textContent = '';
+      refreshAllHighlights();
+      return;
+    }
+    findStatus.textContent = 'Searching...';
+    matchingPages = [];
+    for (let i = 1; i <= totalPages; i++) {
+      const page = await pdfDoc.getPage(i);
+      const tc = await page.getTextContent();
+      const text = tc.items.map((it: any) => it.str || '').join(' ').toLowerCase();
+      if (text.includes(query)) matchingPages.push(i);
+    }
+    if (matchingPages.length === 0) {
+      matchCursor = -1;
+      findStatus.textContent = '0 matches';
+      refreshAllHighlights();
+    } else {
+      matchCursor = 0;
+      findStatus.textContent = `1 / ${matchingPages.length} pages`;
+      const targetPage = matchingPages[0];
+      goToPage(targetPage);
+      const targetWrapper = pagesContainer.querySelector(`[data-page-number="${targetPage}"]`) as HTMLDivElement | null;
+      if (targetWrapper) {
+        await renderPage(targetPage, targetWrapper, renderGeneration);
+      }
+      refreshAllHighlights(targetPage);
+    }
+  }
+
+  findBtn?.addEventListener('click', searchInPdf);
+  findInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchInPdf();
+    }
+  });
+  findInput?.addEventListener('input', () => {
+    if (!findInput.value.trim()) {
+      activeSearchQuery = '';
+      matchingPages = [];
+      matchCursor = -1;
+      findStatus.textContent = '';
+      refreshAllHighlights();
+    }
+  });
+  findNextBtn?.addEventListener('click', async () => {
+    if (matchingPages.length === 0) return;
+    matchCursor = (matchCursor + 1) % matchingPages.length;
+    const targetPage = matchingPages[matchCursor];
+    findStatus.textContent = `${matchCursor + 1} / ${matchingPages.length} pages`;
+    goToPage(targetPage);
+    const targetWrapper = pagesContainer.querySelector(`[data-page-number="${targetPage}"]`) as HTMLDivElement | null;
+    if (targetWrapper) {
+      await renderPage(targetPage, targetWrapper, renderGeneration);
+    }
+    refreshAllHighlights(targetPage);
+  });
+  findPrevBtn?.addEventListener('click', async () => {
+    if (matchingPages.length === 0) return;
+    matchCursor = (matchCursor - 1 + matchingPages.length) % matchingPages.length;
+    const targetPage = matchingPages[matchCursor];
+    findStatus.textContent = `${matchCursor + 1} / ${matchingPages.length} pages`;
+    goToPage(targetPage);
+    const targetWrapper = pagesContainer.querySelector(`[data-page-number="${targetPage}"]`) as HTMLDivElement | null;
+    if (targetWrapper) {
+      await renderPage(targetPage, targetWrapper, renderGeneration);
+    }
+    refreshAllHighlights(targetPage);
+  });
+
+  initReader();
+</script>

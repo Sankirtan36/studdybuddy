@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
-import { getUniversities, getFacultiesByUniversity } from '../server/repositories/catalogRepository';
+import { getPrograms, getAllSubjects, normalizeProgramAndBranch } from '../server/repositories/catalogRepository';
 import { findUserById } from '../server/auth/userStore';
 
 const user = Astro.locals.user;
@@ -11,13 +11,28 @@ if (!user) {
 }
 
 const fullUser = user?.id ? await findUserById(user.id) : null;
-const universities = await getUniversities();
-const prefillUni = Astro.url.searchParams.get('university') || (fullUser?.universityId) || 'parul-university';
-const prefillFaculty = Astro.url.searchParams.get('faculty') || '';
-const prefillProgram = Astro.url.searchParams.get('program') || (fullUser?.programId) || '';
-const prefillTerm = Astro.url.searchParams.get('term') || (fullUser?.currentSemester ? `term-${fullUser.currentSemester.replace(/\D/g, '')}` : '');
+const programs = await getPrograms();
+const allCatalogSubjects = await getAllSubjects();
+const subjectNamesSet = new Map<string, string>();
+for (const s of allCatalogSubjects) {
+  const cleanName = s.name?.trim();
+  if (cleanName && !subjectNamesSet.has(cleanName.toLowerCase())) {
+    subjectNamesSet.set(cleanName.toLowerCase(), cleanName);
+  }
+}
+const allSubjectNames = Array.from(subjectNamesSet.values()).sort((a, b) => a.localeCompare(b));
+
+const normPrefill = normalizeProgramAndBranch(
+  Astro.url.searchParams.get('program') || fullUser?.programId || 'btech',
+  Astro.url.searchParams.get('branch') || fullUser?.branchId || undefined
+);
+const prefillProgram = normPrefill.programSlug || 'btech';
+const prefillBranch = normPrefill.branchSlug || '';
+const prefillTerm = Astro.url.searchParams.get('term') || (fullUser?.currentSemester ? `term-${fullUser.currentSemester.replace(/\D/g, '')}` : 'term-1');
 const prefillSubjectSlug = Astro.url.searchParams.get('subject') || '';
 const prefillCategory = Astro.url.searchParams.get('category') || '';
+
+const activeProgObj = programs.find((p) => p.slug === prefillProgram) || programs[0];
 
 function formatSlugToTitle(slug: string) {
   if (!slug) return '';
@@ -28,18 +43,6 @@ function formatSlugToTitle(slug: string) {
 }
 
 const prefillSubjectTitle = prefillSubjectSlug ? formatSlugToTitle(prefillSubjectSlug) : '';
-const faculties = await getFacultiesByUniversity(prefillUni);
-
-const quickSubjects = [
-  'AI (Artificial Intelligence)',
-  'Operating Systems',
-  'Data Structures (DSA)',
-  'Computer Networks',
-  'Mathematics',
-  'Database Management (DBMS)',
-  'Software Engineering',
-  'Web Technologies',
-];
 
 const categories = [
   'Notes',
@@ -63,71 +66,43 @@ const categories = [
 >
   <Header slot="header" user={user} />
 
-  <div class="max-w-2xl mx-auto px-4 sm:px-6 py-10 md:py-16">
+  <div class="max-w-xl mx-auto px-4 sm:px-6 py-10 md:py-14">
     <!-- Breadcrumb -->
-    <nav class="mb-6 flex items-center gap-2 text-xs text-slate-500">
+    <nav class="mb-5 flex items-center gap-2 text-xs text-slate-500">
       <a href="/" class="hover:text-indigo-600">Home</a>
       <span>/</span>
       <a href="/dashboard" class="hover:text-indigo-600">Dashboard</a>
       <span>/</span>
-      <span class="text-slate-900 dark:text-white font-medium">Quick Publish</span>
+      <span class="text-slate-900 dark:text-white font-medium">Upload</span>
     </nav>
 
     {user.restrictions?.uploadsBlocked ? (
-      <div class="p-8 rounded-3xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-center space-y-4">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">!</div>
-        <h2 class="text-xl font-bold text-rose-900 dark:text-rose-200">Upload Permissions Restricted</h2>
-        <p class="text-xs text-rose-700 dark:text-rose-300 max-w-md mx-auto leading-relaxed">
-          Your account has been restricted from uploading resources.
+      <div class="p-8 rounded-3xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-center space-y-3">
+        <h2 class="text-xl font-bold text-rose-900 dark:text-rose-200">Uploads Restricted</h2>
+        <p class="text-sm text-rose-700 dark:text-rose-300">
+          Your account is restricted from uploading documents.
         </p>
       </div>
     ) : (
       <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xl space-y-6">
         
-        <!-- Header -->
         <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div class="flex items-center gap-2 mb-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Instant Publishing
-            </span>
-          </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Upload Study Document
+            Upload Document
           </h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Choose your document, enter the subject, and hit publish. Everything is automatically organized into subject folders!
-          </p>
         </div>
 
-        {prefillSubjectSlug && (
-          <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
-            <div class="flex items-center gap-2.5">
-              <span class="text-xl">📍</span>
-              <div>
-                <p class="font-bold text-xs">Academic Context Prefilled</p>
-                <p class="text-[11px] text-indigo-700 dark:text-indigo-400">
-                  Target Subject: <span class="font-semibold underline">{prefillSubjectTitle}</span> {prefillTerm ? `• Semester ${prefillTerm.replace(/\D/g, '')}` : ''} {prefillCategory ? `• Category: ${prefillCategory}` : ''}
-                </p>
-              </div>
-            </div>
-            <a href="/upload" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 font-semibold text-[11px] shadow-sm hover:bg-indigo-50">
-              Clear Context
-            </a>
-          </div>
-        )}
-
         <!-- Alerts -->
-        <div id="error-alert" class="hidden p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold"></div>
-        <div id="success-alert" class="hidden p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold"></div>
+        <div id="error-alert" class="hidden p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-semibold"></div>
+        <div id="success-alert" class="hidden p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm font-semibold"></div>
 
-        <!-- Simple 1-Step Form -->
-        <form id="upload-form" class="space-y-5 text-xs">
-          
-          <!-- 1. Drag & Drop File Selector -->
+        <form id="upload-form" class="space-y-5">
+          {prefillBranch && <input type="hidden" name="branchId" value={prefillBranch} />}
+
+          <!-- File -->
           <div>
-            <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1.5 text-sm">
-              1. Select Document File <span class="text-rose-500">*</span>
+            <label class="block font-bold text-slate-900 dark:text-white mb-2 text-base">
+              Document File <span class="text-rose-500">*</span>
             </label>
             <div
               id="dropzone"
@@ -141,33 +116,32 @@ const categories = [
                 accept=".pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.webp"
                 class="hidden"
               />
-              <div id="dropzone-content" class="space-y-2 pointer-events-none">
-                <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div id="dropzone-content" class="space-y-1.5 pointer-events-none">
+                <div class="w-11 h-11 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                   </svg>
                 </div>
-                <p class="font-bold text-sm text-slate-700 dark:text-slate-200">
-                  Click to select file or drag & drop here
+                <p class="font-bold text-base text-slate-700 dark:text-slate-200">
+                  Select File
                 </p>
-                <p class="text-[11px] text-slate-400">
-                  Supports PDF, PPTX, DOCX, Images up to 3 MB
+                <p class="text-xs text-slate-400">
+                  PDF, PPTX, DOCX, Images (Max 3 MB)
                 </p>
               </div>
 
-              <!-- File Selected State Preview -->
               <div id="file-preview" class="hidden flex items-center justify-between p-3 rounded-xl bg-indigo-100/70 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-left">
                 <div class="flex items-center gap-2.5 overflow-hidden">
                   <span class="text-lg">📄</span>
                   <div class="truncate">
-                    <p id="preview-filename" class="font-bold text-indigo-900 dark:text-indigo-200 text-xs truncate"></p>
-                    <p id="preview-filesize" class="text-[10px] text-indigo-600 dark:text-indigo-400"></p>
+                    <p id="preview-filename" class="font-bold text-indigo-900 dark:text-indigo-200 text-sm truncate"></p>
+                    <p id="preview-filesize" class="text-xs text-indigo-600 dark:text-indigo-400"></p>
                   </div>
                 </div>
                 <button
                   type="button"
                   id="change-file-btn"
-                  class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 pointer-events-auto shrink-0"
+                  class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 pointer-events-auto shrink-0"
                 >
                   Change
                 </button>
@@ -175,263 +149,116 @@ const categories = [
             </div>
           </div>
 
-          <!-- Automatic Academic Destination Confirmation Card -->
-          <div
-            id="classification-card"
-            class="hidden p-4 sm:p-5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3.5 transition-all shadow-sm"
-          >
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="text-base">✨</span>
-                <span class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Academic Destination Detection
-                </span>
-              </div>
-              <span id="class-confidence-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"></span>
-            </div>
-
-            <!-- Destination Breadcrumb Flow -->
-            <div class="p-3 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-indigo-100 dark:border-indigo-900/60 text-xs flex flex-wrap items-center gap-1.5 font-medium">
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">PU</span>
-              <span class="text-slate-400">→</span>
-              <span id="class-faculty" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Engineering</span>
-              <span class="text-slate-400">→</span>
-              <span id="class-program" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">B.Tech CSE</span>
-              <span class="text-slate-400">→</span>
-              <span id="class-term" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Semester 1</span>
-              <span class="text-slate-400">→</span>
-              <span id="class-subject" class="px-2.5 py-0.5 rounded-md bg-indigo-600 text-white font-bold">General Subject</span>
-              <span class="text-slate-400">→</span>
-              <span id="class-category" class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-semibold">Notes</span>
-            </div>
-
-            <p id="class-explanation" class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed"></p>
-
-            <div id="class-uncertain-warning" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-start gap-2">
-              <span class="text-amber-500 text-sm">⚠️</span>
-              <span>Subject identification is uncertain. Please confirm or select your subject in step 2 below before publishing.</span>
-            </div>
-
-            <div class="flex items-center justify-between pt-1 text-xs">
-              <button
-                type="button"
-                id="confirm-classification-btn"
-                class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors text-[11px] flex items-center gap-1.5 shadow-sm"
-              >
-                <span>✓ Confirm Academic Destination</span>
-              </button>
-              <button
-                type="button"
-                id="customize-classification-btn"
-                class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-              >
-                Change Options ⚙️
-              </button>
-            </div>
-          </div>
-
-          <!-- 2. Subject Name Input with Instant Chips -->
-          <div>
-            <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1 text-sm">
-              2. Subject Name <span class="text-rose-500">*</span>
+          <!-- Subject Name (Searchable Dropdown) -->
+          <div class="relative" id="subject-combobox">
+            <label for="subject-input" class="block font-bold text-slate-900 dark:text-white mb-2 text-base">
+              Subject Name <span class="text-rose-500">*</span>
             </label>
-            <p class="text-[11px] text-slate-400 mb-2">
-              All documents for this subject will be automatically placed into the same subject folder.
-            </p>
-            <input
-              type="text"
-              id="subject-input"
-              name="subjectName"
-              required
-              value={prefillSubjectTitle}
-              placeholder="e.g. AI, Artificial Intelligence, Operating Systems, Mathematics..."
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-            />
-
-            <!-- Quick One-Click Subject Chips -->
-            <div class="mt-2.5 flex flex-wrap gap-1.5 items-center">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Quick Picks:</span>
-              {quickSubjects.map((sub) => (
-                <button
-                  type="button"
-                  class="subject-chip px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-400 border border-slate-200 dark:border-slate-700/60 transition-colors"
-                  data-subject={sub}
-                >
-                  {sub}
-                </button>
-              ))}
+            <div class="relative">
+              <input
+                type="text"
+                id="subject-input"
+                name="subjectName"
+                required
+                autocomplete="off"
+                value={prefillSubjectTitle}
+                placeholder="Type to search subject..."
+                class="w-full pl-4 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base"
+              />
+              <button
+                type="button"
+                id="subject-dropdown-toggle"
+                aria-label="Toggle subject list"
+                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
             </div>
+            <ul
+              id="subject-dropdown-list"
+              role="listbox"
+              class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl z-30 divide-y divide-slate-100 dark:divide-slate-700/60"
+            ></ul>
           </div>
 
-          <!-- 3. Category, Exam Year & Exam Session -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <script id="upload-catalog-data" type="application/json" set:html={JSON.stringify({
+            programs: programs.map((p) => ({ slug: p.slug, hasBranches: p.hasBranches, totalTerms: p.totalTerms, structureType: p.structureType })),
+            subjects: allSubjectNames,
+          })} />
+
+          <!-- Degree & Semester -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1.5 text-xs">
-                3. Material Category
+              <label for="program-select" class="block font-bold text-slate-900 dark:text-white mb-2 text-base">
+                Degree <span class="text-rose-500">*</span>
               </label>
               <select
-                id="category-select"
-                name="category"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                id="program-select"
+                name="programId"
+                required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base"
               >
-                {categories.map((cat) => (
-                  <option
-                    value={cat}
-                    selected={prefillCategory ? cat.toLowerCase() === prefillCategory.toLowerCase() : cat === 'Notes'}
-                  >
-                    {cat}
+                {programs.map((prog) => (
+                  <option value={prog.slug} selected={prog.slug === prefillProgram}>
+                    {prog.shortName || prog.name}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1.5 text-xs">
-                Exam Year (Optional)
-              </label>
-              <input
-                type="number"
-                name="examYear"
-                min="2015"
-                max="2030"
-                placeholder="e.g. 2025"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1.5 text-xs">
-                Exam Session (Optional)
+              <label for="term-select" class="block font-bold text-slate-900 dark:text-white mb-2 text-base">
+                Semester <span class="text-rose-500">*</span>
               </label>
               <select
-                name="examSession"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                id="term-select"
+                name="academicTermId"
+                required
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base"
               >
-                <option value="">General / Regular</option>
-                <option value="End-Semester Examination">End-Semester</option>
-                <option value="Mid-Semester Examination">Mid-Semester</option>
-                <option value="Summer Session / Remedial">Summer / Remedial</option>
-                <option value="Winter Session">Winter Session</option>
-                <option value="Internal Assessment / Test">Internal Test</option>
+                {Array.from({ length: 10 }, (_, idx) => idx + 1).map((t) => (
+                  <option
+                    value={`term-${t}`}
+                    selected={prefillTerm === `term-${t}` || prefillTerm === `semester-${t}`}
+                  >
+                    Semester {t}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
 
-          <!-- Document Title (Optional) -->
+          <!-- Category -->
           <div>
-            <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1.5 text-xs">
-              Document Title (Optional)
+            <label for="category-select" class="block font-bold text-slate-900 dark:text-white mb-2 text-base">
+              Category <span class="text-rose-500">*</span>
             </label>
-            <input
-              type="text"
-              id="title-input"
-              name="title"
-              placeholder="Auto-filled from file name if left blank"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
+            <select
+              id="category-select"
+              name="category"
+              required
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base"
+            >
+              {categories.map((cat) => (
+                <option
+                  value={cat}
+                  selected={prefillCategory ? cat.toLowerCase() === prefillCategory.toLowerCase() : cat === 'Notes'}
+                >
+                  {cat}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <!-- Hidden inputs for classified exam year & session -->
-          <input type="hidden" id="exam-year-input" name="examYear" />
-          <input type="hidden" id="exam-session-input" name="examSession" />
-
-          <!-- 4. Collapsible Advanced Settings (Optional - Clean defaults) -->
-          <details id="advanced-details" class="group p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 transition-all" open={Boolean(prefillUni || prefillProgram)}>
-            <summary class="cursor-pointer font-bold text-xs text-slate-600 dark:text-slate-300 hover:text-indigo-600 flex items-center justify-between select-none">
-              <span>⚙️ Academic Catalog Options (University, Branch & Semester)</span>
-              <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-            </summary>
-
-            <div class="mt-4 pt-4 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1 text-[11px]">
-                  University
-                </label>
-                <select
-                  id="university-select"
-                  name="universityId"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs"
-                >
-                  {universities.map((uni) => (
-                    <option value={uni.slug} selected={uni.slug === prefillUni}>
-                      {uni.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1 text-[11px]">
-                  Faculty
-                </label>
-                <select
-                  id="faculty-select"
-                  name="facultyId"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs"
-                >
-                  {faculties.map((f) => (
-                    <option value={f.slug} selected={f.slug === prefillFaculty}>{f.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1 text-[11px]">
-                  Program / Branch
-                </label>
-                <select
-                  id="program-select"
-                  name="programId"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs"
-                >
-                  <option value="prog-btech-cse" selected={prefillProgram === 'prog-btech-cse' || prefillProgram === 'btech-cse' || fullUser?.programId === 'prog-btech-cse'}>B.Tech Computer Science & Engineering</option>
-                  <option value="prog-bca" selected={prefillProgram === 'prog-bca' || prefillProgram === 'bca' || fullUser?.programId === 'prog-bca'}>Bachelor of Computer Applications (BCA)</option>
-                  <option value="prog-mca" selected={prefillProgram === 'prog-mca' || prefillProgram === 'mca' || fullUser?.programId === 'prog-mca'}>Master of Computer Applications (MCA)</option>
-                  <option value="prog-general" selected={prefillProgram === 'prog-general' || fullUser?.programId === 'prog-general'}>Other Academic Program</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1 text-[11px]">
-                  Semester / Term
-                </label>
-                <select
-                  id="term-select"
-                  name="academicTermId"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((t) => (
-                    <option
-                      value={`term-${t}`}
-                      selected={prefillTerm === `term-${t}` || prefillTerm === `semester-${t}` || fullUser?.currentSemester === `Semester ${t}`}
-                    >
-                      Semester {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div class="sm:col-span-2">
-                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1 text-[11px]">
-                  Description / Topic Notes
-                </label>
-                <input
-                  type="text"
-                  name="description"
-                  placeholder="e.g. Unit 1 to 3 key handwritten topics, question solutions..."
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs"
-                />
-              </div>
-            </div>
-          </details>
-
-          <!-- 5. Big Action Button -->
+          <!-- Submit Button -->
           <button
             id="submit-btn"
             type="submit"
-            class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold text-sm rounded-2xl shadow-lg shadow-indigo-600/30 transition-all hover:scale-[1.01] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-indigo-500 flex items-center justify-center gap-2"
+            class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base rounded-2xl shadow-lg shadow-indigo-600/25 transition-all hover:scale-[1.01] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-indigo-500 flex items-center justify-center gap-2"
           >
-            <span>🚀 Publish Study Material Now</span>
+            <span>Upload Document</span>
           </button>
         </form>
       </div>
@@ -442,39 +269,23 @@ const categories = [
 </Layout>
 
 <script>
-  const form = document.getElementById('upload-form') as HTMLFormElement;
-  const dropzone = document.getElementById('dropzone') as HTMLDivElement;
-  const fileInput = document.getElementById('file-input') as HTMLInputElement;
-  const dropzoneContent = document.getElementById('dropzone-content') as HTMLDivElement;
-  const filePreview = document.getElementById('file-preview') as HTMLDivElement;
-  const previewFilename = document.getElementById('preview-filename') as HTMLParagraphElement;
-  const previewFilesize = document.getElementById('preview-filesize') as HTMLParagraphElement;
-  const changeFileBtn = document.getElementById('change-file-btn') as HTMLButtonElement;
-  const titleInput = document.getElementById('title-input') as HTMLInputElement;
-  const subjectInput = document.getElementById('subject-input') as HTMLInputElement;
-  const alertErr = document.getElementById('error-alert') as HTMLDivElement;
-  const alertSuccess = document.getElementById('success-alert') as HTMLDivElement;
-  const btn = document.getElementById('submit-btn') as HTMLButtonElement;
-
-  // Academic Classification Elements
-  const classificationCard = document.getElementById('classification-card') as HTMLDivElement;
-  const classConfidenceBadge = document.getElementById('class-confidence-badge') as HTMLSpanElement;
-  const classFaculty = document.getElementById('class-faculty') as HTMLSpanElement;
-  const classProgram = document.getElementById('class-program') as HTMLSpanElement;
-  const classTerm = document.getElementById('class-term') as HTMLSpanElement;
-  const classSubject = document.getElementById('class-subject') as HTMLSpanElement;
-  const classCategory = document.getElementById('class-category') as HTMLSpanElement;
-  const classExplanation = document.getElementById('class-explanation') as HTMLParagraphElement;
-  const classUncertainWarning = document.getElementById('class-uncertain-warning') as HTMLDivElement;
-  const confirmClassificationBtn = document.getElementById('confirm-classification-btn') as HTMLButtonElement;
-  const customizeClassificationBtn = document.getElementById('customize-classification-btn') as HTMLButtonElement;
-  const categorySelect = document.getElementById('category-select') as HTMLSelectElement;
-  const programSelect = document.getElementById('program-select') as HTMLSelectElement;
-  const termSelect = document.getElementById('term-select') as HTMLSelectElement;
-  const facultySelect = document.getElementById('faculty-select') as HTMLSelectElement;
-  const advancedDetails = document.getElementById('advanced-details') as HTMLDetailsElement;
-  const examYearInput = document.getElementById('exam-year-input') as HTMLInputElement;
-  const examSessionInput = document.getElementById('exam-session-input') as HTMLInputElement;
+  const form = document.getElementById('upload-form') as HTMLFormElement | null;
+  const dropzone = document.getElementById('dropzone') as HTMLDivElement | null;
+  const fileInput = document.getElementById('file-input') as HTMLInputElement | null;
+  const dropzoneContent = document.getElementById('dropzone-content') as HTMLDivElement | null;
+  const filePreview = document.getElementById('file-preview') as HTMLDivElement | null;
+  const previewFilename = document.getElementById('preview-filename') as HTMLParagraphElement | null;
+  const previewFilesize = document.getElementById('preview-filesize') as HTMLParagraphElement | null;
+  const changeFileBtn = document.getElementById('change-file-btn') as HTMLButtonElement | null;
+  const subjectInput = document.getElementById('subject-input') as HTMLInputElement | null;
+  const alertErr = document.getElementById('error-alert') as HTMLDivElement | null;
+  const alertSuccess = document.getElementById('success-alert') as HTMLDivElement | null;
+  const btn = document.getElementById('submit-btn') as HTMLButtonElement | null;
+  const programSelect = document.getElementById('program-select') as HTMLSelectElement | null;
+  const termSelect = document.getElementById('term-select') as HTMLSelectElement | null;
+  const subjectCombobox = document.getElementById('subject-combobox');
+  const subjectDropdownToggle = document.getElementById('subject-dropdown-toggle');
+  const subjectDropdownList = document.getElementById('subject-dropdown-list') as HTMLUListElement | null;
 
   // Click dropzone to open file dialog
   dropzone?.addEventListener('click', (e) => {
@@ -504,7 +315,7 @@ const categories = [
   });
 
   dropzone?.addEventListener('drop', (e) => {
-    if (e.dataTransfer?.files.length) {
+    if (e.dataTransfer?.files.length && fileInput) {
       fileInput.files = e.dataTransfer.files;
       handleFileSelected();
     }
@@ -512,157 +323,54 @@ const categories = [
 
   fileInput?.addEventListener('change', handleFileSelected);
 
-  async function handleFileSelected() {
-    const file = fileInput.files?.[0];
+  function handleFileSelected() {
+    const file = fileInput?.files?.[0];
     if (!file) return;
 
     // Check 3 MB limit
     if (file.size > 3 * 1024 * 1024) {
       const mb = (file.size / (1024 * 1024)).toFixed(2);
-      alertErr.innerText = `⚠️ Selected file is ${mb} MB, which exceeds the 3 MB maximum size limit. Please choose a smaller document.`;
-      alertErr.classList.remove('hidden');
-      fileInput.value = '';
+      if (alertErr) {
+        alertErr.innerText = `Selected file is ${mb} MB (max 3 MB).`;
+        alertErr.classList.remove('hidden');
+      }
+      if (fileInput) fileInput.value = '';
       dropzoneContent?.classList.remove('hidden');
       filePreview?.classList.add('hidden');
       return;
     } else {
-      alertErr.classList.add('hidden');
+      alertErr?.classList.add('hidden');
     }
 
-    // Show preview
     dropzoneContent?.classList.add('hidden');
     filePreview?.classList.remove('hidden');
     if (previewFilename) previewFilename.innerText = file.name;
     if (previewFilesize) {
       const mb = (file.size / (1024 * 1024)).toFixed(2);
-      previewFilesize.innerText = `${mb} MB • ${file.type || 'Document'}`;
-    }
-
-    // Show classification card in detecting mode
-    if (classificationCard) {
-      classificationCard.classList.remove('hidden');
-      if (classConfidenceBadge) {
-        classConfidenceBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 animate-pulse';
-        classConfidenceBadge.innerText = '⚡ Detecting Academic Folder...';
-      }
-    }
-
-    try {
-      const res = await fetch('/api/resources/classify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name }),
-      });
-      const data = await res.json();
-
-      if (data.ok && data.classification) {
-        const c = data.classification;
-
-        // Populate card view
-        if (classFaculty) classFaculty.innerText = c.suggestedFacultyId.replace(/^fac-/, '').replace(/-/g, ' ');
-        if (classProgram) classProgram.innerText = c.suggestedProgramId.replace(/^prog-/, '').toUpperCase();
-        if (classTerm) classTerm.innerText = c.suggestedAcademicTermId.replace(/^term-/, 'Sem ');
-        if (classSubject) classSubject.innerText = c.suggestedSubjectName;
-        if (classCategory) classCategory.innerText = c.suggestedCategory;
-        if (classExplanation) classExplanation.innerText = c.explanation;
-
-        // Auto-fill form values
-        if (titleInput) titleInput.value = c.suggestedTitle;
-        if (categorySelect) categorySelect.value = c.suggestedCategory;
-        if (programSelect && c.suggestedProgramId) programSelect.value = c.suggestedProgramId;
-        if (termSelect && c.suggestedAcademicTermId) termSelect.value = c.suggestedAcademicTermId;
-        if (facultySelect && c.suggestedFacultyId) {
-          const matchOpt = Array.from(facultySelect.options).find(
-            (o) => o.value.includes(c.suggestedFacultyId) || c.suggestedFacultyId.includes(o.value)
-          );
-          if (matchOpt) facultySelect.value = matchOpt.value;
-        }
-        if (examYearInput && c.suggestedExamYear) examYearInput.value = c.suggestedExamYear.toString();
-        if (examSessionInput && c.suggestedExamSession) examSessionInput.value = c.suggestedExamSession;
-
-        if (c.confident) {
-          if (classConfidenceBadge) {
-            classConfidenceBadge.className =
-              'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800';
-            classConfidenceBadge.innerText = `✓ High Confidence Match (${Math.round(c.confidenceScore * 100)}%)`;
-          }
-          if (classUncertainWarning) classUncertainWarning.classList.add('hidden');
-          if (subjectInput) {
-            subjectInput.value = c.suggestedSubjectName;
-            subjectInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
-          }
-        } else {
-          // Low confidence / uncertain subject
-          if (classConfidenceBadge) {
-            classConfidenceBadge.className =
-              'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800';
-            classConfidenceBadge.innerText = `⚠️ Subject Uncertain (${Math.round(c.confidenceScore * 100)}%)`;
-          }
-          if (classUncertainWarning) classUncertainWarning.classList.remove('hidden');
-          if (subjectInput) {
-            subjectInput.value = c.suggestedSubjectName !== 'General Subject' ? c.suggestedSubjectName : '';
-            subjectInput.classList.add('ring-2', 'ring-amber-500', 'border-amber-500');
-            subjectInput.focus();
-          }
-        }
-      }
-    } catch {
-      if (titleInput && !titleInput.value) {
-        titleInput.value = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-      }
+      previewFilesize.innerText = `${mb} MB`;
     }
   }
-
-  // Quick subject chips click
-  document.querySelectorAll('.subject-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const sub = chip.getAttribute('data-subject');
-      if (sub && subjectInput) {
-        subjectInput.value = sub;
-        subjectInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
-        if (classSubject) classSubject.innerText = sub;
-        if (classUncertainWarning) classUncertainWarning.classList.add('hidden');
-        subjectInput.focus();
-      }
-    });
-  });
-
-  // Confirm button click
-  confirmClassificationBtn?.addEventListener('click', () => {
-    if (confirmClassificationBtn) {
-      confirmClassificationBtn.innerText = '✓ Destination Confirmed';
-      confirmClassificationBtn.classList.add('opacity-80');
-    }
-    btn?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
-
-  // Customize options click
-  customizeClassificationBtn?.addEventListener('click', () => {
-    if (advancedDetails) {
-      advancedDetails.open = true;
-      advancedDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-    subjectInput?.focus();
-  });
 
   // Handle submit
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    alertErr.classList.add('hidden');
-    alertSuccess.classList.add('hidden');
+    alertErr?.classList.add('hidden');
+    alertSuccess?.classList.add('hidden');
 
-    // Strict client-side check to prevent silent misclassification
-    const subjectVal = subjectInput.value.trim();
-    if (!subjectVal || subjectVal.toLowerCase() === 'general subject') {
-      alertErr.innerText = 'Please select or enter a subject name to ensure your material is placed in the correct subject folder.';
-      alertErr.classList.remove('hidden');
-      subjectInput.classList.add('ring-2', 'ring-amber-500', 'border-amber-500');
-      subjectInput.focus();
+    const subjectVal = subjectInput?.value.trim() || '';
+    if (!subjectVal) {
+      if (alertErr) {
+        alertErr.innerText = 'Please enter a subject name.';
+        alertErr.classList.remove('hidden');
+      }
+      subjectInput?.focus();
       return;
     }
 
-    btn.disabled = true;
-    btn.innerText = 'Publishing Document...';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Uploading...';
+    }
 
     const formData = new FormData(form);
 
@@ -675,24 +383,158 @@ const categories = [
       const data = await res.json();
 
       if (!res.ok) {
-        alertErr.innerText = data.error || 'Upload failed. Please check file format and size.';
-        alertErr.classList.remove('hidden');
-        btn.disabled = false;
-        btn.innerText = '🚀 Publish Study Material Now';
+        if (alertErr) {
+          alertErr.innerText = data.error || 'Upload failed.';
+          alertErr.classList.remove('hidden');
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'Upload Document';
+        }
       } else {
-        alertSuccess.innerText = data.message || 'Material published successfully and now live on StuddyBuddy!';
-        alertSuccess.classList.remove('hidden');
+        if (alertSuccess) {
+          alertSuccess.innerText = data.message || 'Uploaded successfully!';
+          alertSuccess.classList.remove('hidden');
+        }
         form.reset();
-        btn.innerText = '✓ Published Successfully!';
+        if (btn) btn.innerText = 'Uploaded!';
         setTimeout(() => {
           window.location.href = '/dashboard';
         }, 1200);
       }
     } catch {
-      alertErr.innerText = 'Network error during upload. Please retry.';
-      alertErr.classList.remove('hidden');
-      btn.disabled = false;
-      btn.innerText = '🚀 Publish Study Material Now';
+      if (alertErr) {
+        alertErr.innerText = 'Network error during upload.';
+        alertErr.classList.remove('hidden');
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = 'Upload Document';
+      }
     }
+  });
+
+  // Dynamic Catalog Data (Subjects Searchable Dropdown + 10 Semesters)
+  const catalogDataEl = document.getElementById('upload-catalog-data');
+  let uploadCatalog: {
+    programs: Array<{ slug: string; hasBranches: boolean; totalTerms: number; structureType: string }>;
+    subjects: string[];
+  } = { programs: [], subjects: [] };
+
+  try {
+    if (catalogDataEl?.textContent) {
+      uploadCatalog = JSON.parse(catalogDataEl.textContent);
+    }
+  } catch {}
+
+  let activeSubjectIndex = -1;
+  let filteredSubjects: string[] = [];
+
+  function renderSubjectOptions(query: string) {
+    if (!subjectDropdownList) return;
+    const q = query.trim().toLowerCase();
+    filteredSubjects = q
+      ? uploadCatalog.subjects.filter((s) => s.toLowerCase().includes(q))
+      : uploadCatalog.subjects;
+
+    activeSubjectIndex = -1;
+
+    if (filteredSubjects.length === 0) {
+      subjectDropdownList.innerHTML =
+        '<li class="px-4 py-2.5 text-sm text-slate-400">No matching subject — press Enter or upload with your typed name</li>';
+      subjectDropdownList.classList.remove('hidden');
+      return;
+    }
+
+    subjectDropdownList.innerHTML = filteredSubjects
+      .map(
+        (name, idx) =>
+          `<li role="option" data-index="${idx}" data-value="${name.replace(/"/g, '&quot;')}" class="px-4 py-2.5 text-base font-medium text-slate-800 dark:text-slate-100 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 cursor-pointer transition-colors">${name}</li>`
+      )
+      .join('');
+    subjectDropdownList.classList.remove('hidden');
+  }
+
+  function closeSubjectDropdown() {
+    subjectDropdownList?.classList.add('hidden');
+    activeSubjectIndex = -1;
+  }
+
+  function selectSubject(value: string) {
+    if (subjectInput) {
+      subjectInput.value = value;
+    }
+    closeSubjectDropdown();
+  }
+
+  subjectInput?.addEventListener('focus', () => {
+    renderSubjectOptions(subjectInput.value);
+  });
+
+  subjectInput?.addEventListener('input', () => {
+    renderSubjectOptions(subjectInput.value);
+  });
+
+  subjectDropdownToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (subjectDropdownList?.classList.contains('hidden')) {
+      renderSubjectOptions('');
+      subjectInput?.focus();
+    } else {
+      closeSubjectDropdown();
+    }
+  });
+
+  subjectDropdownList?.addEventListener('mousedown', (e) => {
+    const li = (e.target as HTMLElement).closest('li[data-value]');
+    if (li) {
+      e.preventDefault();
+      const val = li.getAttribute('data-value');
+      if (val) selectSubject(val);
+    }
+  });
+
+  subjectInput?.addEventListener('keydown', (e) => {
+    if (!subjectDropdownList || subjectDropdownList.classList.contains('hidden')) return;
+    const items = subjectDropdownList.querySelectorAll('li[data-value]');
+    if (items.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeSubjectIndex = (activeSubjectIndex + 1) % items.length;
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeSubjectIndex = (activeSubjectIndex - 1 + items.length) % items.length;
+    } else if (e.key === 'Enter' && activeSubjectIndex >= 0) {
+      e.preventDefault();
+      const val = items[activeSubjectIndex]?.getAttribute('data-value');
+      if (val) selectSubject(val);
+      return;
+    } else if (e.key === 'Escape') {
+      closeSubjectDropdown();
+      return;
+    } else {
+      return;
+    }
+
+    items.forEach((el, idx) => {
+      el.classList.toggle('bg-indigo-50', idx === activeSubjectIndex);
+      el.classList.toggle('dark:bg-indigo-950/60', idx === activeSubjectIndex);
+    });
+    items[activeSubjectIndex]?.scrollIntoView({ block: 'nearest' });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (subjectCombobox && !subjectCombobox.contains(e.target as Node)) {
+      closeSubjectDropdown();
+    }
+  });
+
+  programSelect?.addEventListener('change', () => {
+    if (!termSelect) return;
+    const currentVal = termSelect.value;
+    termSelect.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1)
+      .map((n) => `<option value="term-${n}"${currentVal === `term-${n}` ? ' selected' : ''}>Semester ${n}</option>`)
+      .join('');
   });
 </script>

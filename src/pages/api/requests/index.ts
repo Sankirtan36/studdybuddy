@@ -8,7 +8,7 @@ const createRequestSchema = z.object({
   subjectId: z.string().min(1, 'Subject is required'),
   subjectName: z.string().min(1, 'Subject name is required'),
   programId: z.string().default('prog-btech-cse'),
-  universityId: z.string().default('parul-university'),
+  departmentId: z.string().default('engineering-technology'),
   category: z.string().default('Previous Year Question Paper'),
   examYear: z.number().optional(),
   description: z.string().max(1000).optional(),
@@ -66,12 +66,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
       );
     }
 
-    const { subjectId, subjectName, programId, universityId, category, examYear, description, urgency } = parsed.data;
+    const { subjectId, subjectName, programId, departmentId, category, examYear, description, urgency } = parsed.data;
 
     const newRequest = await createResourceRequest({
       requesterId: user.id,
       requesterName: user.displayName,
-      universityId,
+      departmentId,
       programId,
       subjectId,
       subjectName,

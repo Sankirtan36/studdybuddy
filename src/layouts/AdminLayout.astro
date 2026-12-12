@@ -4,15 +4,13 @@ import Footer from '../components/layout/Footer.astro';
 
 interface Props {
   title?: string;
-  activeNav?: 'overview' | 'colleges' | 'moderation' | 'pdf-tools' | 'broadcasts' | 'revenue' | 'users' | 'database' | 'audit' | 'settings';
-  pendingUniCount?: number;
+  activeNav?: 'overview' | 'moderation' | 'pdf-tools' | 'broadcasts' | 'revenue' | 'users' | 'database' | 'audit' | 'settings';
   pendingDocCount?: number;
 }
 
 const {
   title = 'Administrator Control Center | StuddyBuddy',
   activeNav = 'overview',
-  pendingUniCount = 0,
   pendingDocCount = 0,
 } = Astro.props;
 
@@ -31,20 +29,20 @@ const navLinks = [
     badge: null,
   },
   {
-    id: 'colleges',
-    label: 'Colleges & Approvals',
-    href: '/admin/colleges',
-    iconColor: 'bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400',
-    icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
-    badge: pendingUniCount > 0 ? { text: String(pendingUniCount), color: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300' } : null,
-  },
-  {
     id: 'moderation',
     label: 'Document Moderation',
     href: '/admin/moderation',
     iconColor: 'bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400',
     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
     badge: pendingDocCount > 0 ? { text: String(pendingDocCount), color: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 animate-pulse' } : null,
+  },
+  {
+    id: 'catalog',
+    label: 'Programs & Subjects',
+    href: '/admin/catalog',
+    iconColor: 'bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400',
+    icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+    badge: null,
   },
   {
     id: 'pdf-tools',

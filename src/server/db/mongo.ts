@@ -162,7 +162,7 @@ export async function ensureIndexes(): Promise<void> {
     await db.collection('catalogSuggestions').createIndex({ createdAt: -1 });
 
     // Resources indexes
-    await db.collection('resources').createIndex({ universityId: 1, facultyId: 1, programId: 1 });
+    await db.collection('resources').createIndex({ departmentId: 1, programId: 1 });
     await db.collection('resources').createIndex({ status: 1 });
     await db.collection('resources').createIndex({ createdAt: -1 });
     await db.collection('resources').createIndex({
@@ -173,7 +173,7 @@ export async function ensureIndexes(): Promise<void> {
 
     // Recently viewed resources compound unique indexes
     await db.collection('recentlyViewedResources').createIndex({ userId: 1, resourceId: 1 }, { unique: true });
-    await db.collection('recentlyViewedResources').createIndex({ userId: 1, universityId: 1, viewedAt: -1 });
+    await db.collection('recentlyViewedResources').createIndex({ userId: 1, viewedAt: -1 });
 
     // Announcements
     await db.collection('announcements').createIndex({ status: 1, createdAt: -1 });

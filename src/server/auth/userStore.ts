@@ -195,14 +195,14 @@ export async function findUserByEmail(email: string): Promise<User | null> {
 
   // 1. Fast path: check in-memory cache
   for (const u of userCache.values()) {
-    if (u.email.toLowerCase() === normalizedEmail) {
+    if (u.email.toLowerCase().trim() === normalizedEmail) {
       return u;
     }
   }
 
   // 2. Fast path: check local disk store (takes ~0.1ms)
   const local = readLocalUsers();
-  const localUser = local.find((u) => u.email.toLowerCase() === normalizedEmail);
+  const localUser = local.find((u) => u.email.toLowerCase().trim() === normalizedEmail);
   if (localUser) {
     if (localUser._id) {
       userCache.set(localUser._id.toString(), localUser);

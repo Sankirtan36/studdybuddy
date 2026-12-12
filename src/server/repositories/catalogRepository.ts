@@ -1,417 +1,196 @@
 import { getDb } from '../db/mongo';
-import { INITIAL_ACADEMIC_GROUPS } from '../db/seed';
-import type { University, Faculty, Program, AcademicTerm, Subject } from '../../types';
-import { readLocalCustomUniversities, readLocalCustomFaculties } from './universityRequestRepository';
+import { SEED_PROGRAMS, SEED_BRANCHES, SEED_SUBJECTS } from '../db/catalogData';
+import type { Program, Branch, AcademicTerm, Subject, SubjectOffering, Department } from '../../types';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
 
-// Fallback static in-memory universities data
-const FALLBACK_UNIVERSITIES: University[] = [
-  {
-    _id: 'parul-university',
-    name: 'Parul University',
-    slug: 'parul-university',
-    location: 'Vadodara, Gujarat, India',
-    description: 'A leading multi-disciplinary university in Gujarat offering undergraduate, postgraduate and doctoral programs.',
-    websiteUrl: 'https://paruluniversity.ac.in',
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    _id: 'gtu',
-    name: 'Gujarat Technological University (GTU)',
-    slug: 'gtu',
-    location: 'Ahmedabad, Gujarat, India',
-    description: 'Premier state engineering and technology university affiliated with top polytechnics and engineering institutes across Gujarat.',
-    websiteUrl: 'https://gtu.ac.in',
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    _id: 'msu-baroda',
-    name: 'Maharaja Sayajirao University of Baroda (MSU)',
-    slug: 'msu-baroda',
-    location: 'Vadodara, Gujarat, India',
-    description: 'One of premier multidisciplinary universities in Western India known for engineering, commerce, and applied sciences.',
-    websiteUrl: 'https://msubaroda.ac.in',
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    _id: 'dtu',
-    name: 'Delhi Technological University (DTU)',
-    slug: 'dtu',
-    location: 'New Delhi, India',
-    description: 'Renowned public technical university in Delhi pioneering research, technology, and applied computer science education.',
-    websiteUrl: 'https://dtu.ac.in',
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    _id: 'mumbai-university',
-    name: 'University of Mumbai',
-    slug: 'mumbai-university',
-    location: 'Mumbai, Maharashtra, India',
-    description: 'One of the oldest and largest collegiate universities in India offering diverse engineering, arts, and science curricula.',
-    websiteUrl: 'https://mu.ac.in',
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-];
+interface CustomCatalogStore {
+  programs: Program[];
+  branches: Branch[];
+  subjects: Subject[];
+}
 
-export async function getUniversities(): Promise<University[]> {
-  const map = new Map<string, University>();
-
-  // 1. First add custom approved universities from local serverless storage
+function getCustomCatalogPath(): string {
+  const isServerless = Boolean(
+    process.env.VERCEL ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      (typeof process.cwd === 'function' && process.cwd().startsWith('/var/task'))
+  );
+  const dir = isServerless
+    ? path.join(os.tmpdir(), 'studdybuddy-data')
+    : fs.existsSync(path.resolve(process.cwd(), 'studdybuddy', '.data'))
+    ? path.resolve(process.cwd(), 'studdybuddy', '.data')
+    : path.resolve(process.cwd(), '.data');
   try {
-    const custom = readLocalCustomUniversities();
-    for (const u of custom) {
-      if (u.isActive !== false) {
-        map.set(u.slug, u);
-      }
-    }
-  } catch (err) {}
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  } catch {}
+  return path.join(dir, 'catalog-custom.json');
+}
 
-  // 2. Add from MongoDB
+export function readCustomCatalog(): CustomCatalogStore {
+  try {
+    const file = getCustomCatalogPath();
+    if (fs.existsSync(file)) {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return {
+        programs: Array.isArray(parsed.programs) ? parsed.programs : [],
+        branches: Array.isArray(parsed.branches) ? parsed.branches : [],
+        subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+      };
+    }
+  } catch {}
+  return { programs: [], branches: [], subjects: [] };
+}
+
+export function writeCustomCatalog(store: CustomCatalogStore) {
+  try {
+    fs.writeFileSync(getCustomCatalogPath(), JSON.stringify(store, null, 2), 'utf8');
+  } catch {}
+}
+
+/**
+ * Normalize legacy program/department IDs to canonical program & branch slugs.
+ */
+export function normalizeProgramAndBranch(
+  programId?: string,
+  branchId?: string,
+  departmentId?: string
+): { programSlug?: string; branchSlug?: string } {
+  const p = (programId || '').toLowerCase().replace(/^prog-/, '');
+  const b = (branchId || '').toLowerCase();
+  const d = (departmentId || '').toLowerCase().replace(/^(dept-|fac-)/, '');
+
+  if (p === 'btech-cse') return { programSlug: 'btech', branchSlug: b || 'cse' };
+  if (p === 'btech-aids') return { programSlug: 'btech', branchSlug: b || 'cse-ds' };
+  if (p === 'btech-mech') return { programSlug: 'btech', branchSlug: b || 'mech' };
+  if (p === 'btech') return { programSlug: 'btech', branchSlug: b || 'cse' };
+  if (p === 'bcom-hons') return { programSlug: 'bcom', branchSlug: undefined };
+  if (p === 'bsc-biotech' || p === 'bsc-nursing' || p === 'bsc-agriculture') return { programSlug: 'bsc', branchSlug: undefined };
+  if (p === 'ba-psychology') return { programSlug: 'ba', branchSlug: undefined };
+  if (p) return { programSlug: p, branchSlug: b || undefined };
+
+  // Fallback from legacy departmentId
+  if (d === 'engineering-technology') return { programSlug: 'btech', branchSlug: b || 'cse' };
+  if (d === 'it-computer-science') return { programSlug: 'bca', branchSlug: undefined };
+  if (d === 'management-studies') return { programSlug: 'bba', branchSlug: undefined };
+  if (d === 'commerce') return { programSlug: 'bcom', branchSlug: undefined };
+  if (d === 'applied-sciences') return { programSlug: 'bsc', branchSlug: undefined };
+  if (d === 'pharmacy') return { programSlug: 'bpharm', branchSlug: undefined };
+  if (d === 'law') return { programSlug: 'ba-llb', branchSlug: undefined };
+  if (d === 'design-pid') return { programSlug: 'bdes', branchSlug: undefined };
+  if (d === 'architecture-planning') return { programSlug: 'barch', branchSlug: undefined };
+  if (d === 'arts-liberal-arts') return { programSlug: 'ba', branchSlug: undefined };
+  if (d === 'medicine') return { programSlug: 'mbbs', branchSlug: undefined };
+
+  return { programSlug: undefined, branchSlug: b || undefined };
+}
+
+// ============================================================================
+// MAIN PROGRAMS
+// ============================================================================
+
+export async function getPrograms(): Promise<Program[]> {
+  const map = new Map<string, Program>();
+  for (const p of SEED_PROGRAMS) {
+    map.set(p.slug, p);
+  }
+
+  for (const cp of readCustomCatalog().programs) {
+    if (cp.isActive !== false) map.set(cp.slug, cp);
+  }
+
   try {
     const db = await getDb();
-    const items = await db.collection<University>('universities').find({ isActive: true }).toArray();
+    const items = await db.collection<Program>('programs').find({ isActive: true }).toArray();
     for (const item of items) {
-      if (!map.has(item.slug)) {
+      if (item.slug && typeof item.hasBranches === 'boolean') {
         map.set(item.slug, item);
       }
     }
-  } catch (err) {
-    // Graceful fallback to static seed data
-  }
-
-  // 3. Fallback seeds
-  for (const fb of FALLBACK_UNIVERSITIES) {
-    if (!map.has(fb.slug)) {
-      map.set(fb.slug, fb);
-    }
-  }
+  } catch {}
 
   return Array.from(map.values());
 }
 
-export async function getUniversityBySlug(slug: string): Promise<University | null> {
-  // 1. Check custom approved universities
-  try {
-    const custom = readLocalCustomUniversities();
-    const foundCustom = custom.find((u) => u.slug === slug && u.isActive !== false);
-    if (foundCustom) return foundCustom;
-  } catch {}
-
-  // 2. Check MongoDB
-  try {
-    const db = await getDb();
-    const item = await db.collection<University>('universities').findOne({ slug, isActive: true });
-    if (item) return item;
-  } catch (err) {
-    // fallback
-  }
-
-  // 3. Check Static Fallback
-  return FALLBACK_UNIVERSITIES.find((u) => u.slug === slug) || null;
-}
-
-export async function getFacultiesByUniversity(universityIdOrSlug: string): Promise<Faculty[]> {
-  const uni = await getUniversityBySlug(universityIdOrSlug);
-  const uniId = uni?._id?.toString() || universityIdOrSlug;
-  const uniSlug = uni?.slug || universityIdOrSlug;
-
-  const map = new Map<string, Faculty>();
-
-  // 1. Check custom faculties
-  try {
-    const customFaculties = readLocalCustomFaculties();
-    for (const f of customFaculties) {
-      if (
-        f.isActive !== false &&
-        (f.universityId === uniId || f.universityId === uniSlug || (uni?._id && f.universityId === uni._id.toString()))
-      ) {
-        map.set(f.slug, f);
-      }
-    }
-  } catch {}
-
-  // 2. Check MongoDB
-  try {
-    const db = await getDb();
-    const items = await db.collection<Faculty>('faculties').find({
-      $or: [{ universityId: uniId }, { universityId: uniSlug }],
-      isActive: true,
-    }).toArray();
-    for (const item of items) {
-      if (!map.has(item.slug)) {
-        map.set(item.slug, item);
-      }
-    }
-  } catch (err) {
-    // fallback
-  }
-
-  if (map.size > 0) {
-    return Array.from(map.values());
-  }
-
-  // Fallback default faculties for seeded universities
-  return INITIAL_ACADEMIC_GROUPS.map((g) => ({
-    _id: `fac-${g.slug}`,
-    universityId: uniSlug,
-    name: g.name,
-    slug: g.slug,
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  }));
-}
-
-export async function getFacultyBySlug(universityIdOrSlug: string, facultySlug: string): Promise<Faculty | null> {
-  const faculties = await getFacultiesByUniversity(universityIdOrSlug);
-  return faculties.find((f) => f.slug === facultySlug) || null;
-}
-
-export async function getProgramsByFaculty(facultyIdOrSlug: string): Promise<Program[]> {
-  try {
-    const db = await getDb();
-    const items = await db.collection<Program>('programs').find({
-      $or: [{ facultyId: facultyIdOrSlug }, { slug: facultyIdOrSlug }],
-      isActive: true,
-    }).toArray();
-    if (items.length > 0) return items;
-  } catch (err) {
-    // fallback
-  }
-
-  const group = INITIAL_ACADEMIC_GROUPS.find((g) => g.slug === facultyIdOrSlug || `fac-${g.slug}` === facultyIdOrSlug);
-  if (group) {
-    return group.programs.map((p) => ({
-      _id: `prog-${p.slug}`,
-      universityId: 'parul-university',
-      facultyId: `fac-${group.slug}`,
-      name: p.name,
-      slug: p.slug,
-      code: p.code,
-      structureType: p.structureType,
-      durationYears: p.durationYears,
-      totalTerms: p.totalTerms,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    }));
-  }
-
-  // If no specific programs registered yet for this custom department/faculty,
-  // generate standard degree curricula so the department is immediately usable!
-  const rawDept = facultyIdOrSlug.replace(/^fac-/, '').replace(/-/g, ' ');
-  const capDept = rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
-  const cleanSlug = facultyIdOrSlug.replace(/^fac-/, '');
-
-  return [
-    {
-      _id: `prog-${cleanSlug}-bachelors`,
-      universityId: 'custom',
-      facultyId: facultyIdOrSlug,
-      name: `Bachelor of Science / Technology in ${capDept}`,
-      slug: `bachelors-${cleanSlug}`,
-      code: 'UG',
-      structureType: 'semester',
-      durationYears: 4,
-      totalTerms: 8,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    },
-    {
-      _id: `prog-${cleanSlug}-masters`,
-      universityId: 'custom',
-      facultyId: facultyIdOrSlug,
-      name: `Master of Science / Technology in ${capDept}`,
-      slug: `masters-${cleanSlug}`,
-      code: 'PG',
-      structureType: 'semester',
-      durationYears: 2,
-      totalTerms: 4,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    },
-  ];
-}
-
 export async function getProgramBySlug(programSlug: string): Promise<Program | null> {
-  try {
-    const db = await getDb();
-    const item = await db.collection<Program>('programs').findOne({ slug: programSlug, isActive: true });
-    if (item) return item;
-  } catch (err) {
-    // fallback
-  }
-
-  for (const group of INITIAL_ACADEMIC_GROUPS) {
-    const prog = group.programs.find((p) => p.slug === programSlug);
-    if (prog) {
-      return {
-        _id: `prog-${prog.slug}`,
-        universityId: 'parul-university',
-        facultyId: `fac-${group.slug}`,
-        name: prog.name,
-        slug: prog.slug,
-        code: prog.code,
-        structureType: prog.structureType,
-        durationYears: prog.durationYears,
-        totalTerms: prog.totalTerms,
-        isActive: true,
-        createdAt: new Date('2024-01-01'),
-        updatedAt: new Date('2024-01-01'),
-      };
-    }
-  }
-
-  // Fallback dynamic resolver for department-generated program slugs
-  if (programSlug.startsWith('bachelors-') || programSlug.startsWith('masters-')) {
-    const isMasters = programSlug.startsWith('masters-');
-    const rawDept = programSlug.replace(/^(bachelors-|masters-)/, '').replace(/-/g, ' ');
-    const capDept = rawDept.charAt(0).toUpperCase() + rawDept.slice(1);
-    return {
-      _id: `prog-${programSlug}`,
-      universityId: 'custom',
-      facultyId: `fac-${programSlug.replace(/^(bachelors-|masters-)/, '')}`,
-      name: isMasters ? `Master of Science / Technology in ${capDept}` : `Bachelor of Science / Technology in ${capDept}`,
-      slug: programSlug,
-      code: isMasters ? 'PG' : 'UG',
-      structureType: 'semester',
-      durationYears: isMasters ? 2 : 4,
-      totalTerms: isMasters ? 4 : 8,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    };
-  }
-
-  return null;
+  const clean = programSlug.toLowerCase().replace(/^prog-/, '');
+  const normalized = normalizeProgramAndBranch(clean).programSlug || clean;
+  const all = await getPrograms();
+  return all.find((p) => p.slug === normalized || p._id?.toString() === programSlug) || null;
 }
 
-export async function getSubjectsByProgram(programSlug: string): Promise<Subject[]> {
+// ============================================================================
+// BRANCHES / SPECIALIZATIONS (ONLY FOR PROGRAMS WITH hasBranches = true)
+// ============================================================================
+
+export async function getBranchesByProgram(programSlug: string): Promise<Branch[]> {
+  const prog = await getProgramBySlug(programSlug);
+  if (!prog || !prog.hasBranches) return [];
+
+  const map = new Map<string, Branch>();
+  for (const b of SEED_BRANCHES) {
+    if (b.programId === prog.slug) map.set(b.slug, b);
+  }
+
+  for (const cb of readCustomCatalog().branches) {
+    if (cb.programId === prog.slug && cb.isActive !== false) {
+      map.set(cb.slug, cb);
+    }
+  }
+
   try {
     const db = await getDb();
-    const prog = await getProgramBySlug(programSlug);
-    if (prog?._id) {
-      const items = await db.collection<Subject>('subjects').find({ programId: prog._id.toString(), isActive: true }).toArray();
-      if (items.length > 0) return items;
+    const items = await db
+      .collection<Branch>('branches')
+      .find({ programId: prog.slug, isActive: true })
+      .toArray();
+    for (const item of items) {
+      map.set(item.slug, item);
     }
-  } catch (err) {
-    // fallback
-  }
+  } catch {}
 
-  const result: Subject[] = [];
-  for (const group of INITIAL_ACADEMIC_GROUPS) {
-    const prog = group.programs.find((p) => p.slug === programSlug);
-    if (prog) {
-      let orderIndex = 1;
-      for (const [, subjectList] of Object.entries(prog.subjects)) {
-        for (const subj of subjectList) {
-          result.push({
-            _id: `subj-${subj.slug}`,
-            programId: `prog-${prog.slug}`,
-            academicTermId: `term-${orderIndex}`,
-            name: subj.name,
-            slug: subj.slug,
-            code: subj.code,
-            isActive: true,
-            createdAt: new Date('2024-01-01'),
-            updatedAt: new Date('2024-01-01'),
-          });
-        }
-        orderIndex++;
-      }
-    }
-  }
-  return result;
+  return Array.from(map.values());
 }
 
-export async function getSubjectBySlug(subjectSlug: string): Promise<Subject | null> {
-  try {
-    const db = await getDb();
-    const item = await db.collection<Subject>('subjects').findOne({ slug: subjectSlug, isActive: true });
-    if (item) return item;
-  } catch (err) {
-    // fallback
-  }
-
-  for (const group of INITIAL_ACADEMIC_GROUPS) {
-    for (const prog of group.programs) {
-      let orderIndex = 1;
-      for (const [, subjectList] of Object.entries(prog.subjects)) {
-        const found = subjectList.find((s: { slug: string; name: string; code?: string }) => s.slug === subjectSlug);
-        if (found) {
-          return {
-            _id: `subj-${found.slug}`,
-            programId: `prog-${prog.slug}`,
-            academicTermId: `term-${orderIndex}`,
-            name: found.name,
-            slug: found.slug,
-            code: found.code,
-            isActive: true,
-            createdAt: new Date('2024-01-01'),
-            updatedAt: new Date('2024-01-01'),
-          };
-        }
-        orderIndex++;
-      }
-    }
-  }
-  // Fallback: Dynamically resolve subject from slug so custom courses never fail
-  const cleanName = subjectSlug.replace(/-/g, ' ');
-  const capName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
-  return {
-    _id: `subj-${subjectSlug}`,
-    programId: 'custom-prog',
-    academicTermId: 'term-1',
-    name: capName,
-    slug: subjectSlug,
-    code: subjectSlug.toUpperCase().slice(0, 7),
-    isActive: true,
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  };
+export async function getBranchBySlug(programSlug: string, branchSlug: string): Promise<Branch | null> {
+  const branches = await getBranchesByProgram(programSlug);
+  return branches.find((b) => b.slug === branchSlug || b._id?.toString() === branchSlug) || null;
 }
 
-/**
- * Get all academic terms/semesters for a program dynamically based on program.totalTerms
- */
-export async function getAcademicTermsByProgram(programSlug: string): Promise<AcademicTerm[]> {
+// ============================================================================
+// ACADEMIC TERMS / SEMESTERS (CONFIGURABLE PER PROGRAM / BRANCH)
+// ============================================================================
+
+export async function getAcademicTermsByProgram(
+  programSlug: string,
+  branchSlug?: string
+): Promise<AcademicTerm[]> {
   const prog = await getProgramBySlug(programSlug);
   if (!prog) return [];
 
+  const branch = branchSlug ? await getBranchBySlug(prog.slug, branchSlug) : null;
+  const total = branch?.totalTerms || prog.totalTerms || 6;
+  const struct = branch?.structureType || prog.structureType || 'semester';
+  const label = struct === 'year' ? 'Year' : struct === 'trimester' ? 'Trimester' : 'Semester';
+  const slugPrefix = struct === 'year' ? 'year' : struct === 'trimester' ? 'trimester' : 'semester';
+
   try {
     const db = await getDb();
-    if (prog._id) {
-      const dbTerms = await db
-        .collection<AcademicTerm>('academicTerms')
-        .find({ programId: prog._id.toString(), isActive: true })
-        .sort({ orderIndex: 1 })
-        .toArray();
-      if (dbTerms.length > 0) return dbTerms;
-    }
-  } catch (err) {}
+    const query: any = { programId: prog.slug, isActive: true };
+    if (branch) query.branchId = branch.slug;
+    const dbTerms = await db.collection<AcademicTerm>('academicTerms').find(query).sort({ orderIndex: 1 }).toArray();
+    if (dbTerms.length > 0) return dbTerms;
+  } catch {}
 
-  // Generate terms according to structureType and totalTerms
   const terms: AcademicTerm[] = [];
-  const total = prog.totalTerms || 8;
-  const label = prog.structureType === 'year' ? 'Year' : prog.structureType === 'trimester' ? 'Trimester' : 'Semester';
-
   for (let i = 1; i <= total; i++) {
     terms.push({
-      _id: `term-${prog.slug}-${i}`,
-      programId: prog._id?.toString() || `prog-${prog.slug}`,
+      _id: `term-${i}`,
+      programId: prog.slug,
+      branchId: branch?.slug,
       name: `${label} ${i}`,
-      slug: `semester-${i}`,
+      slug: `${slugPrefix}-${i}`,
       orderIndex: i,
       isActive: true,
       createdAt: new Date('2024-01-01'),
@@ -421,123 +200,278 @@ export async function getAcademicTermsByProgram(programSlug: string): Promise<Ac
   return terms;
 }
 
-export async function getAcademicTermBySlug(programSlug: string, termSlug: string): Promise<AcademicTerm | null> {
-  const terms = await getAcademicTermsByProgram(programSlug);
-  const match = terms.find((t) => t.slug === termSlug || `semester-${t.orderIndex}` === termSlug || t.orderIndex.toString() === termSlug);
-  return match || null;
+export async function getAcademicTermBySlug(
+  programSlug: string,
+  termSlug: string,
+  branchSlug?: string
+): Promise<AcademicTerm | null> {
+  const terms = await getAcademicTermsByProgram(programSlug, branchSlug);
+  const parsedNum = parseInt(termSlug.replace(/\D/g, ''), 10);
+  return (
+    terms.find(
+      (t) =>
+        t.slug === termSlug ||
+        `semester-${t.orderIndex}` === termSlug ||
+        `term-${t.orderIndex}` === termSlug ||
+        (!isNaN(parsedNum) && t.orderIndex === parsedNum)
+    ) || null
+  );
 }
 
-/**
- * Get subjects filtered by academic term/semester
- */
-export async function getSubjectsByProgramAndTerm(
-  programSlug: string,
-  termSlugOrIndex: string | number
-): Promise<Subject[]> {
-  const allSubjects = await getSubjectsByProgram(programSlug);
-  const termSlug = termSlugOrIndex.toString().toLowerCase();
+// ============================================================================
+// SUBJECTS & SHARED CURRICULUM MAPPINGS
+// ============================================================================
 
-  let orderIndex = 1;
-  const parsedInt = parseInt(termSlug.replace(/\D/g, ''), 10);
-  if (!isNaN(parsedInt)) {
-    orderIndex = parsedInt;
+export async function getAllSubjects(): Promise<Subject[]> {
+  const map = new Map<string, Subject>();
+  for (const s of SEED_SUBJECTS) {
+    map.set(s.slug, s);
+  }
+  for (const cs of readCustomCatalog().subjects) {
+    if (cs.isActive !== false) map.set(cs.slug, cs);
+  }
+  try {
+    const db = await getDb();
+    const items = await db.collection<Subject>('subjects').find({ isActive: true }).toArray();
+    for (const item of items) {
+      map.set(item.slug, item);
+    }
+  } catch {}
+  return Array.from(map.values());
+}
+
+export async function getSubjectsByCurriculum(
+  programSlug: string,
+  termNumber?: number,
+  branchSlug?: string
+): Promise<Subject[]> {
+  const prog = await getProgramBySlug(programSlug);
+  if (!prog) return [];
+
+  const allSubjects = await getAllSubjects();
+  const matched = allSubjects.filter((subj) => {
+    if (subj.offerings && subj.offerings.length > 0) {
+      return subj.offerings.some((off) => {
+        if (off.programId !== prog.slug) return false;
+        if (prog.hasBranches && branchSlug && off.branchId && off.branchId !== branchSlug) return false;
+        if (termNumber !== undefined && off.termNumber !== termNumber) return false;
+        return true;
+      });
+    }
+    if (subj.programId !== prog.slug) return false;
+    if (prog.hasBranches && branchSlug && subj.branchId && subj.branchId !== branchSlug) return false;
+    if (termNumber !== undefined) {
+      const sTerm = parseInt((subj.academicTermId || '').replace(/\D/g, ''), 10);
+      if (!isNaN(sTerm) && sTerm !== termNumber) return false;
+    }
+    return true;
+  });
+
+  return matched;
+}
+
+export async function getSubjectBySlug(subjectSlug: string): Promise<Subject | null> {
+  const clean = subjectSlug.replace(/^subj-/, '');
+  const all = await getAllSubjects();
+  return all.find((s) => s.slug === clean || s._id?.toString() === subjectSlug) || null;
+}
+
+// ============================================================================
+// ADMIN CATALOG CRUD HELPERS (NO DUPLICATES)
+// ============================================================================
+
+export function slugifyCatalog(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export async function upsertCustomProgram(input: {
+  name: string;
+  shortName?: string;
+  code?: string;
+  hasBranches: boolean;
+  totalTerms: number;
+  structureType?: 'semester' | 'year' | 'trimester';
+  description?: string;
+}): Promise<{ ok: boolean; program?: Program; error?: string }> {
+  const slug = slugifyCatalog(input.shortName || input.name);
+  if (!slug) return { ok: false, error: 'Invalid program name' };
+
+  const existing = await getProgramBySlug(slug);
+  if (existing) {
+    return { ok: false, error: `Program "${existing.name}" already exists.` };
   }
 
-  // Check matching subjects
-  const filtered = allSubjects.filter(
-    (s) =>
-      s.academicTermId === `term-${orderIndex}` ||
-      s.academicTermId === `term-${programSlug}-${orderIndex}` ||
-      s.academicTermId === orderIndex.toString()
-  );
+  const now = new Date();
+  const prog: Program = {
+    _id: slug,
+    name: input.name.trim(),
+    shortName: (input.shortName || input.name).trim(),
+    slug,
+    code: input.code?.trim().toUpperCase(),
+    hasBranches: input.hasBranches,
+    structureType: input.structureType || 'semester',
+    totalTerms: Math.max(1, Math.min(12, input.totalTerms || 6)),
+    description: input.description?.trim(),
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  };
 
-  if (filtered.length > 0) return filtered;
+  const store = readCustomCatalog();
+  store.programs.push(prog);
+  writeCustomCatalog(store);
 
-  // Fallback: If no custom subjects configured for this exact semester yet,
-  // generate standard curriculum subjects so students always see courses with active category action hubs!
-  const termName = `Semester ${orderIndex}`;
-  return [
-    {
-      _id: `subj-${programSlug}-sem${orderIndex}-core1`,
-      programId: `prog-${programSlug}`,
-      academicTermId: `term-${orderIndex}`,
-      name: `${termName} Core Theory & Systems`,
-      slug: `${programSlug}-sem${orderIndex}-core-theory`,
-      code: `COR${orderIndex}01`,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    },
-    {
-      _id: `subj-${programSlug}-sem${orderIndex}-core2`,
-      programId: `prog-${programSlug}`,
-      academicTermId: `term-${orderIndex}`,
-      name: `${termName} Advanced Analytical Methods`,
-      slug: `${programSlug}-sem${orderIndex}-applied-analysis`,
-      code: `COR${orderIndex}02`,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    },
-    {
-      _id: `subj-${programSlug}-sem${orderIndex}-lab`,
-      programId: `prog-${programSlug}`,
-      academicTermId: `term-${orderIndex}`,
-      name: `${termName} Practical Lab Manual & Viva`,
-      slug: `${programSlug}-sem${orderIndex}-practical-lab`,
-      code: `LAB${orderIndex}01`,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    },
-    {
-      _id: `subj-${programSlug}-sem${orderIndex}-elective`,
-      programId: `prog-${programSlug}`,
-      academicTermId: `term-${orderIndex}`,
-      name: `${termName} Elective & Project Work`,
-      slug: `${programSlug}-sem${orderIndex}-elective-project`,
-      code: `ELE${orderIndex}01`,
-      isActive: true,
-      createdAt: new Date('2024-01-01'),
-      updatedAt: new Date('2024-01-01'),
-    },
-  ];
+  try {
+    const db = await getDb();
+    await db.collection('programs').updateOne({ slug }, { $set: prog }, { upsert: true });
+  } catch {}
+
+  return { ok: true, program: prog };
 }
 
-export interface SmartSearchCatalogItem {
-  type: 'subject' | 'resource';
+export async function upsertCustomBranch(input: {
+  programId: string;
+  name: string;
+  shortName?: string;
+  code?: string;
+}): Promise<{ ok: boolean; branch?: Branch; error?: string }> {
+  const prog = await getProgramBySlug(input.programId);
+  if (!prog) return { ok: false, error: 'Parent program not found' };
+
+  const slug = slugifyCatalog(input.shortName || input.name);
+  if (!slug) return { ok: false, error: 'Invalid branch name' };
+
+  const existing = await getBranchBySlug(prog.slug, slug);
+  if (existing) {
+    return { ok: false, error: `Branch "${existing.name}" already exists under ${prog.shortName || prog.name}.` };
+  }
+
+  const now = new Date();
+  const branch: Branch = {
+    _id: `${prog.slug}-${slug}`,
+    programId: prog.slug,
+    name: input.name.trim(),
+    shortName: (input.shortName || input.name).trim(),
+    slug,
+    code: input.code?.trim().toUpperCase(),
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const store = readCustomCatalog();
+  store.branches.push(branch);
+  writeCustomCatalog(store);
+
+  try {
+    const db = await getDb();
+    await db.collection('branches').updateOne({ programId: prog.slug, slug }, { $set: branch }, { upsert: true });
+  } catch {}
+
+  return { ok: true, branch };
+}
+
+export async function upsertCustomSubject(input: {
   name: string;
   code?: string;
-  semester: string;
-  branch: string;
-  url: string;
-}
-
-/**
- * Get all searchable subject items for Google-like smart search autocomplete
- */
-export async function getUniversitySearchItems(uniSlug: string): Promise<SmartSearchCatalogItem[]> {
-  const items: SmartSearchCatalogItem[] = [];
-
-  for (const group of INITIAL_ACADEMIC_GROUPS) {
-    for (const prog of group.programs) {
-      let orderIndex = 1;
-      for (const [termName, subjectList] of Object.entries(prog.subjects)) {
-        for (const subj of subjectList) {
-          items.push({
-            type: 'subject',
-            name: subj.name,
-            code: subj.code || '',
-            semester: termName,
-            branch: prog.name,
-            url: `/university/${uniSlug}/${group.slug}/${prog.slug}/semester-${orderIndex}/${subj.slug}`,
-          });
-        }
-        orderIndex++;
-      }
-    }
+  offerings: SubjectOffering[];
+}): Promise<{ ok: boolean; subject?: Subject; error?: string }> {
+  const slug = slugifyCatalog(input.name);
+  if (!slug || input.offerings.length === 0) {
+    return { ok: false, error: 'Subject name and at least one program/semester mapping are required.' };
   }
 
-  return items;
+  const now = new Date();
+  const existing = await getSubjectBySlug(slug);
+  const store = readCustomCatalog();
+
+  if (existing) {
+    // Merge new offerings into existing subject without creating duplicates
+    const mergedOfferings = [...(existing.offerings || [])];
+    for (const off of input.offerings) {
+      const dup = mergedOfferings.some(
+        (m) => m.programId === off.programId && (m.branchId || '') === (off.branchId || '') && m.termNumber === off.termNumber
+      );
+      if (!dup) mergedOfferings.push(off);
+    }
+    const updated: Subject = {
+      ...existing,
+      offerings: mergedOfferings,
+      updatedAt: now,
+    };
+    store.subjects = store.subjects.filter((s) => s.slug !== slug);
+    store.subjects.push(updated);
+    writeCustomCatalog(store);
+    try {
+      const db = await getDb();
+      await db.collection('subjects').updateOne({ slug }, { $set: updated }, { upsert: true });
+    } catch {}
+    return { ok: true, subject: updated };
+  }
+
+  const primary = input.offerings[0];
+  const subj: Subject = {
+    _id: `subj-${slug}`,
+    programId: primary.programId,
+    branchId: primary.branchId,
+    academicTermId: `term-${primary.termNumber}`,
+    offerings: input.offerings,
+    name: input.name.trim(),
+    slug,
+    code: input.code?.trim().toUpperCase(),
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  store.subjects.push(subj);
+  writeCustomCatalog(store);
+  try {
+    const db = await getDb();
+    await db.collection('subjects').updateOne({ slug }, { $set: subj }, { upsert: true });
+  } catch {}
+
+  return { ok: true, subject: subj };
 }
 
+// ============================================================================
+// LEGACY COMPATIBILITY SHIMS (FOR REDIRECTS ONLY)
+// ============================================================================
+
+export async function getDepartments(): Promise<Department[]> {
+  return SEED_PROGRAMS.map((p) => ({
+    _id: p._id,
+    name: p.name,
+    slug: p.slug,
+    description: p.description,
+    isActive: p.isActive,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  }));
+}
+
+export async function getDepartmentBySlug(slug: string): Promise<Department | null> {
+  const { programSlug } = normalizeProgramAndBranch(undefined, undefined, slug);
+  const prog = await getProgramBySlug(programSlug || slug);
+  if (!prog) return null;
+  return {
+    _id: prog._id,
+    name: prog.name,
+    slug: prog.slug,
+    description: prog.description,
+    isActive: prog.isActive,
+    createdAt: prog.createdAt,
+    updatedAt: prog.updatedAt,
+  };
+}
+
+export const getProgramsByFaculty = getPrograms;
+export const getSubjectsByProgram = (programSlug: string) => getSubjectsByCurriculum(programSlug);
+export const getSubjectsByProgramAndTerm = (programSlug: string, termSlugOrIndex: string | number, branchSlug?: string) => {
+  const num = typeof termSlugOrIndex === 'number' ? termSlugOrIndex : parseInt(termSlugOrIndex.replace(/\D/g, ''), 10) || 1;
+  return getSubjectsByCurriculum(programSlug, num, branchSlug);
+};

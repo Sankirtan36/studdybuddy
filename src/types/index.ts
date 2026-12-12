@@ -20,10 +20,9 @@ export interface User {
   role: UserRole;
   status: UserStatus;
   restrictions?: UserRestrictions;
-  universityId?: string | null;
-  isUniversityVerified?: boolean;
-  universityEmail?: string;
+  departmentId?: string | null;
   programId?: string | null;
+  branchId?: string | null;
   academicTermId?: string | null;
   currentSemester?: string | null;
   enrollmentYear?: number | null;
@@ -48,43 +47,8 @@ export interface Session {
 }
 
 // Academic Catalog Types
-export interface University {
+export interface Department {
   _id?: ObjectId | string;
-  name: string;
-  slug: string;
-  location?: string;
-  logoUrl?: string;
-  websiteUrl?: string;
-  description?: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export type UniversityRequestStatus = 'pending' | 'approved' | 'rejected';
-
-export interface UniversityRequest {
-  _id?: ObjectId | string;
-  name: string;
-  slug: string;
-  location: string;
-  websiteUrl?: string;
-  description?: string;
-  departments?: string[];
-  requestedBy?: string;
-  requestedByName?: string;
-  requestedByEmail?: string;
-  status: UniversityRequestStatus;
-  rejectionReason?: string;
-  reviewedBy?: string;
-  reviewedAt?: Date;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Faculty {
-  _id?: ObjectId | string;
-  universityId: string;
   name: string;
   slug: string;
   description?: string;
@@ -92,14 +56,18 @@ export interface Faculty {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type Faculty = Department;
 
 export interface Program {
   _id?: ObjectId | string;
-  universityId: string;
-  facultyId: string;
+  departmentId?: string;
+  facultyId?: string;
   name: string;
+  shortName?: string;
   slug: string;
   code?: string;
+  hasBranches: boolean;
   structureType: 'semester' | 'year' | 'trimester';
   durationYears?: number;
   totalTerms: number;
@@ -109,9 +77,25 @@ export interface Program {
   updatedAt: Date;
 }
 
+export interface Branch {
+  _id?: ObjectId | string;
+  programId: string;
+  name: string;
+  shortName?: string;
+  slug: string;
+  code?: string;
+  totalTerms?: number;
+  structureType?: 'semester' | 'year' | 'trimester';
+  description?: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface AcademicTerm {
   _id?: ObjectId | string;
   programId: string;
+  branchId?: string;
   name: string; // e.g. "Semester 1", "Year 1"
   slug?: string;
   orderIndex: number;
@@ -120,10 +104,18 @@ export interface AcademicTerm {
   updatedAt: Date;
 }
 
+export interface SubjectOffering {
+  programId: string;
+  branchId?: string;
+  termNumber: number;
+}
+
 export interface Subject {
   _id?: ObjectId | string;
   programId: string;
+  branchId?: string;
   academicTermId: string;
+  offerings?: SubjectOffering[];
   name: string;
   slug: string;
   code?: string;
@@ -152,15 +144,24 @@ export type ResourceStatus = 'pending' | 'approved' | 'published' | 'rejected' |
 
 export type SupportedFileExtension = 'pdf' | 'ppt' | 'pptx' | 'doc' | 'docx' | 'jpg' | 'jpeg' | 'png' | 'webp';
 
+export interface SharedResourceTarget {
+  programId: string;
+  branchId?: string;
+  academicTermId?: string;
+}
+
 export interface Resource {
   _id?: ObjectId | string;
   title: string;
   description?: string;
-  universityId: string;
-  facultyId: string;
-  programId: string;
-  academicTermId: string;
+  departmentId?: string;
+  facultyId?: string;
+  programId?: string;
+  branchId?: string;
+  academicTermId?: string;
   subjectId: string;
+  sharedWith?: SharedResourceTarget[];
+  migrationNeedsReview?: boolean;
   category: ResourceCategory;
   contributorId: string;
   contributorName: string;
@@ -204,7 +205,7 @@ export interface SavedResource {
 export interface RecentlyViewedResource {
   _id?: ObjectId | string;
   userId: string;
-  universityId: string;
+  departmentId?: string;
   resourceId: string;
   viewedAt: Date;
 }
@@ -212,7 +213,7 @@ export interface RecentlyViewedResource {
 // Catalog Suggestions
 export interface CatalogSuggestion {
   _id?: ObjectId | string;
-  entityType: 'university' | 'faculty' | 'program' | 'academicTerm' | 'subject';
+  entityType: 'program' | 'branch' | 'academicTerm' | 'subject' | 'department';
   parentEntityId?: string;
   parentEntityName?: string;
   parentEntityType?: string;
@@ -238,7 +239,7 @@ export interface CommunityThread {
   authorId?: string;
   authorName: string;
   isGuest: boolean;
-  universityId?: string;
+  departmentId?: string;
   subjectId?: string;
   isPinned?: boolean;
   isLocked?: boolean;
@@ -334,7 +335,7 @@ export interface AnalyticsEvent {
   userId?: string;
   anonymousVisitorId?: string;
   resourceId?: string;
-  universityId?: string;
+  departmentId?: string;
   programId?: string;
   subjectId?: string;
   path?: string;
@@ -359,7 +360,7 @@ export interface ResourceRequest {
   _id?: ObjectId | string;
   requesterId: string;
   requesterName: string;
-  universityId: string;
+  departmentId?: string;
   programId: string;
   academicTermId?: string;
   subjectId: string;
@@ -408,7 +409,7 @@ export interface AcademicDoubt {
   authorId: string;
   authorName: string;
   isVerifiedSenior?: boolean;
-  universityId: string;
+  departmentId?: string;
   programId: string;
   subjectId: string;
   subjectName?: string;

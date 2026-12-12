@@ -78,10 +78,36 @@ const prefillEmail = Astro.url.searchParams.get('email') || '';
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label for="password" class="block font-semibold text-slate-700 dark:text-slate-300">
-              Password
-            </label>
+          <label for="password" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Password
+          </label>
+          <div class="relative">
+            <input
+              id="password"
+              type="password"
+              name="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="toggle-password-btn"
+              type="button"
+              aria-label="Show password"
+              aria-pressed="false"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none"
+            >
+              <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg id="eye-off-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex justify-end mt-1.5">
             <button
               id="forgot-password-link"
               type="button"
@@ -90,15 +116,6 @@ const prefillEmail = Astro.url.searchParams.get('email') || '';
               Forgot password?
             </button>
           </div>
-          <input
-            id="password"
-            type="password"
-            name="password"
-            required
-            autocomplete="current-password"
-            placeholder="••••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
         </div>
 
         <button
@@ -239,65 +256,35 @@ const prefillEmail = Astro.url.searchParams.get('email') || '';
 </Layout>
 
 <script>
-  import { signInWithGoogle, signInWithGoogleRedirect, checkGoogleRedirectResult, sendPasswordReset } from '../lib/firebase';
-
-  function initLogin() {
+  function initLoginForm() {
     const form = document.getElementById('login-form') as HTMLFormElement | null;
     const alertEl = document.getElementById('error-alert') as HTMLDivElement | null;
     const errorText = document.getElementById('error-text') as HTMLSpanElement | null;
     const successEl = document.getElementById('success-alert') as HTMLDivElement | null;
     const successText = document.getElementById('success-text') as HTMLSpanElement | null;
     const btn = document.getElementById('submit-btn') as HTMLButtonElement | null;
-    const googleBtn = document.getElementById('google-btn') as HTMLButtonElement | null;
-    const googleBtnText = document.getElementById('google-btn-text') as HTMLSpanElement | null;
+    const passwordField = document.getElementById('password') as HTMLInputElement | null;
+    const togglePasswordBtn = document.getElementById('toggle-password-btn') as HTMLButtonElement | null;
+    const eyeIcon = document.getElementById('eye-icon');
+    const eyeOffIcon = document.getElementById('eye-off-icon');
 
     const urlParams = new URLSearchParams(window.location.search);
     const redirect = urlParams.get('redirect') || '/dashboard';
 
     // Prevent re-attaching duplicate listeners
-    if (form && (form as any)._initialized) return;
-    if (form) (form as any)._initialized = true;
+    if (form && (form as any)._formInitialized) return;
+    if (form) (form as any)._formInitialized = true;
 
-    // Check if returning from Google Redirect Auth
-    try {
-      checkGoogleRedirectResult().then(async (result) => {
-        if (result && result.user) {
-          if (googleBtn) googleBtn.disabled = true;
-          if (googleBtnText) googleBtnText.innerText = 'Finishing Google sign-in...';
-          try {
-            const res = await fetch('/api/auth/firebase-login', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              body: JSON.stringify({
-                email: result.user.email,
-                displayName: result.user.displayName,
-                photoUrl: result.user.photoURL,
-                uid: result.user.uid,
-                idToken: result.idToken,
-              }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (res.ok) {
-              const isStaff = data.user?.role === 'admin' || data.user?.role === 'owner';
-              const destination = isStaff ? '/admin' : (data.redirect || redirect);
-              if (successText) successText.innerText = `✓ Google Sign-in successful! Welcome, ${result.user.displayName || (isStaff ? 'Administrator' : 'Student')}! Opening ${isStaff ? 'Admin Control Center' : 'dashboard'}...`;
-              if (successEl) successEl.classList.remove('hidden');
-              window.location.href = destination;
-            } else {
-              if (errorText) errorText.innerText = data.error || 'Authentication failed. Please verify your credentials.';
-              if (alertEl) alertEl.classList.remove('hidden');
-            }
-          } catch (err: any) {
-            if (errorText) errorText.innerText = 'Error finalizing Google sign in.';
-            if (alertEl) alertEl.classList.remove('hidden');
-          }
-        }
-      }).catch(err => {
-        console.warn('Google redirect result check:', err);
-      });
-    } catch (e) {
-      console.warn('Firebase redirect initialization:', e);
-    }
+    // Show / Hide Password Toggle
+    togglePasswordBtn?.addEventListener('click', () => {
+      if (!passwordField) return;
+      const isHidden = passwordField.type === 'password';
+      passwordField.type = isHidden ? 'text' : 'password';
+      togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
+      togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      eyeIcon?.classList.toggle('hidden', isHidden);
+      eyeOffIcon?.classList.toggle('hidden', !isHidden);
+    });
 
     // Email / Password Form Submit
     form?.addEventListener('submit', async (e) => {
@@ -356,6 +343,75 @@ const prefillEmail = Astro.url.searchParams.get('email') || '';
         }
       }
     });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initLoginForm);
+  } else {
+    initLoginForm();
+  }
+  document.addEventListener('astro:page-load', initLoginForm);
+</script>
+
+<script>
+  import { signInWithGoogle, signInWithGoogleRedirect, checkGoogleRedirectResult, sendPasswordReset } from '../lib/firebase';
+
+  function initFirebaseLogin() {
+    const form = document.getElementById('login-form') as HTMLFormElement | null;
+    const alertEl = document.getElementById('error-alert') as HTMLDivElement | null;
+    const errorText = document.getElementById('error-text') as HTMLSpanElement | null;
+    const successEl = document.getElementById('success-alert') as HTMLDivElement | null;
+    const successText = document.getElementById('success-text') as HTMLSpanElement | null;
+    const googleBtn = document.getElementById('google-btn') as HTMLButtonElement | null;
+    const googleBtnText = document.getElementById('google-btn-text') as HTMLSpanElement | null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const redirect = urlParams.get('redirect') || '/dashboard';
+
+    // Prevent re-attaching duplicate listeners
+    if (form && (form as any)._firebaseInitialized) return;
+    if (form) (form as any)._firebaseInitialized = true;
+
+    // Check if returning from Google Redirect Auth
+    try {
+      checkGoogleRedirectResult().then(async (result) => {
+        if (result && result.user) {
+          if (googleBtn) googleBtn.disabled = true;
+          if (googleBtnText) googleBtnText.innerText = 'Finishing Google sign-in...';
+          try {
+            const res = await fetch('/api/auth/firebase-login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                email: result.user.email,
+                displayName: result.user.displayName,
+                photoUrl: result.user.photoURL,
+                uid: result.user.uid,
+                idToken: result.idToken,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              const isStaff = data.user?.role === 'admin' || data.user?.role === 'owner';
+              const destination = isStaff ? '/admin' : (data.redirect || redirect);
+              if (successText) successText.innerText = `✓ Google Sign-in successful! Welcome, ${result.user.displayName || (isStaff ? 'Administrator' : 'Student')}! Opening ${isStaff ? 'Admin Control Center' : 'dashboard'}...`;
+              if (successEl) successEl.classList.remove('hidden');
+              window.location.href = destination;
+            } else {
+              if (errorText) errorText.innerText = data.error || 'Authentication failed. Please verify your credentials.';
+              if (alertEl) alertEl.classList.remove('hidden');
+            }
+          } catch (err: any) {
+            if (errorText) errorText.innerText = 'Error finalizing Google sign in.';
+            if (alertEl) alertEl.classList.remove('hidden');
+          }
+        }
+      }).catch(err => {
+        console.warn('Google redirect result check:', err);
+      });
+    } catch (e) {
+      console.warn('Firebase redirect initialization:', e);
+    }
 
     // Google Sign-In with Firebase
     googleBtn?.addEventListener('click', async () => {
@@ -392,10 +448,12 @@ const prefillEmail = Astro.url.searchParams.get('email') || '';
           googleBtn.disabled = false;
           if (googleBtnText) googleBtnText.innerText = 'Sign in with Google';
         } else {
-          if (successText) successText.innerText = `✓ Google Sign-in successful! Welcome, ${user.displayName || 'Student'}! Opening dashboard...`;
+          const isStaff = data.user?.role === 'admin' || data.user?.role === 'owner';
+          const destination = isStaff ? '/admin' : (data.redirect || redirect);
+          if (successText) successText.innerText = `✓ Google Sign-in successful! Welcome, ${user.displayName || (isStaff ? 'Administrator' : 'Student')}! Opening ${isStaff ? 'Admin Control Center' : 'dashboard'}...`;
           if (successEl) successEl.classList.remove('hidden');
-          if (googleBtnText) googleBtnText.innerText = '✓ Connected! Opening Dashboard...';
-          window.location.href = redirect;
+          if (googleBtnText) googleBtnText.innerText = `✓ Connected! Opening ${isStaff ? 'Admin' : 'Dashboard'}...`;
+          window.location.href = destination;
         }
       } catch (err: any) {
         console.error('Google Sign-In Error:', err);
@@ -531,9 +589,9 @@ const prefillEmail = Astro.url.searchParams.get('email') || '';
 
   // Run on first load and on client-side navigations
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initLogin);
+    document.addEventListener('DOMContentLoaded', initFirebaseLogin);
   } else {
-    initLogin();
+    initFirebaseLogin();
   }
-  document.addEventListener('astro:page-load', initLogin);
+  document.addEventListener('astro:page-load', initFirebaseLogin);
 </script>

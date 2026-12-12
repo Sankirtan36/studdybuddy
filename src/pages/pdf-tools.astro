@@ -33,471 +33,399 @@ function getHoursRemaining(expiresAt: number): number {
 >
   <Header slot="header" user={user} />
 
-  <!-- Atmospheric Cosmic Canvas -->
-  <main class="relative min-h-[calc(100vh-4rem)] bg-[#F7F5EF] dark:bg-[#171923] text-[#373B46] dark:text-[#E5E7EB] overflow-hidden py-8 sm:py-14 px-4 sm:px-6 lg:px-8 selection:bg-[#4F46E5] selection:text-white dark:selection:bg-[#A5A0FF] dark:selection:text-[#171923]">
-    
-    <!-- Horizon Radial Glow (Harmonized with Light & Dark Palette) -->
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_10%,rgba(79,70,229,0.08),rgba(37,99,235,0.04)_40%,transparent_75%)] dark:bg-[radial-gradient(ellipse_75%_45%_at_50%_10%,rgba(165,160,255,0.12),rgba(96,165,250,0.06)_40%,transparent_75%)]"></div>
-    <div class="pointer-events-none absolute top-1/4 left-1/2 -translate-x-1/2 w-[650px] sm:w-[900px] h-[350px] bg-[#4F46E5]/5 dark:bg-[#A5A0FF]/10 blur-[120px] rounded-full"></div>
-
-    <!-- Fine Reticle Concentric Rings & Crosshair Guides -->
-    <div class="pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 w-[520px] sm:w-[820px] h-[520px] sm:h-[820px] rounded-full border border-[#E9E5DC] dark:border-[#343A48]/60"></div>
-    <div class="pointer-events-none absolute top-28 left-1/2 -translate-x-1/2 w-[340px] sm:w-[560px] h-[340px] sm:h-[560px] rounded-full border border-[#E9E5DC]/80 dark:border-[#343A48]/40"></div>
-    <div class="pointer-events-none absolute top-44 left-1/2 -translate-x-1/2 w-[180px] sm:w-[320px] h-[180px] sm:h-[320px] rounded-full border border-[#E9E5DC]/60 dark:border-[#343A48]/20"></div>
-
-    <!-- Four-Corner Diamond Sparkles (✦) -->
-    <div class="pointer-events-none absolute top-6 left-6 text-[#4F46E5]/40 dark:text-[#A5A0FF]/40 select-none animate-pulse">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </svg>
-    </div>
-    <div class="pointer-events-none absolute top-6 right-6 text-[#4F46E5]/40 dark:text-[#A5A0FF]/40 select-none animate-pulse">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </svg>
-    </div>
-    <div class="pointer-events-none absolute bottom-6 left-6 text-[#4F46E5]/40 dark:text-[#A5A0FF]/40 select-none animate-pulse">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </svg>
-    </div>
-    <div class="pointer-events-none absolute bottom-6 right-6 text-[#4F46E5]/40 dark:text-[#A5A0FF]/40 select-none animate-pulse">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-      </svg>
-    </div>
-
-    <!-- Main Container -->
-    <div class="relative z-10 max-w-6xl mx-auto space-y-8 sm:space-y-12">
-
-      <!-- Technical HUD Metadata Header -->
-      <div class="flex items-center justify-between text-[10px] tracking-[0.25em] font-mono uppercase text-[#656873] dark:text-[#A1A1AA] pb-3 border-b border-[#E9E5DC] dark:border-[#343A48]">
+  <!-- Page Header -->
+  <section class="border-b border-[#E9E5DC] dark:border-[#343A48] py-8 md:py-10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span class="text-[#656873]/70 dark:text-[#A1A1AA]/60">PROJECT:</span> <span class="text-[#373B46] dark:text-[#E5E7EB] font-bold">STUDDYBUDDY</span>
-        </div>
-        <div class="hidden sm:block">
-          <span class="text-[#656873]/70 dark:text-[#A1A1AA]/60">SERVICES:</span> <span class="text-[#4F46E5] dark:text-[#A5A0FF] font-bold">ACADEMIC PDF SUITE</span>
-        </div>
-        <div>
-          <span class="text-[#656873]/70 dark:text-[#A1A1AA]/60">FIELD:</span> <span class="text-[#2563EB] dark:text-[#60A5FA] font-bold">STUDENT WORKBENCH</span>
-        </div>
-      </div>
-
-      <!-- Hero Header & Center Identity Glow -->
-      <div class="text-center space-y-4 pt-4">
-        <!-- Floating Horizon Badge -->
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-[#373B46] dark:text-[#E5E7EB] text-xs shadow-sm">
-          <span class="w-2 h-2 rounded-full bg-[#4F46E5] dark:bg-[#A5A0FF] animate-pulse"></span>
-          <span class="font-bold tracking-wide uppercase text-[11px] text-[#4F46E5] dark:text-[#A5A0FF]">Fast & Zero Watermarks</span>
-          <span class="text-[#656873] dark:text-[#A1A1AA]">•</span>
-          <span class="text-[11px] text-[#656873] dark:text-[#A1A1AA]">Max 3 MB Per File</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#4F46E5] dark:text-[#A5A0FF]">
+            Document Utilities
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#373B46] dark:text-[#E5E7EB] mt-1">
+            Academic PDF Suite
+          </h1>
+          <p class="text-sm text-[#656873] dark:text-[#A1A1AA] mt-1.5 max-w-xl">
+            Merge semester slides, split exam pages, convert note photos to PDF, and compress large documents.
+          </p>
         </div>
 
-        <!-- Majestic Title -->
-        <h1 class="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-[#373B46] dark:text-[#E5E7EB] leading-tight">
-          Craft <span class="bg-gradient-to-r from-[#4F46E5] via-[#2563EB] to-[#A78BFA] dark:from-[#A5A0FF] dark:via-[#60A5FA] dark:to-[#A78BFA] bg-clip-text text-transparent">Brighter Study Packs</span>
-        </h1>
-        
-        <p class="text-xs sm:text-base text-[#656873] dark:text-[#A1A1AA] max-w-2xl mx-auto font-normal leading-relaxed">
-          Merge semester slides, split exam questions, convert handwritten note photos to PDF, and compress bulky documents for easy sharing.
-        </p>
-
-        <!-- Dynamic Storage Info Pill -->
-        <div class="pt-1 flex items-center justify-center gap-3 text-xs text-[#656873] dark:text-[#A1A1AA]">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-sm">
-            <svg class="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[#656873] dark:text-[#A1A1AA] shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] font-medium">
+            Max 3 MB / file
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48]">
+            <svg class="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A5A0FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             {user ? (
-              <span>Authenticated Storage: <strong class="text-[#373B46] dark:text-[#E5E7EB]">48 Hours Retention</strong></span>
+              <span><strong class="font-semibold text-[#373B46] dark:text-[#E5E7EB]">48h</strong> retention</span>
             ) : (
-              <span>Guest Sandbox: <strong class="text-[#4F46E5] dark:text-[#A5A0FF]">6 Hours Retention</strong> • <a href="/login" class="underline hover:text-[#4F46E5] dark:hover:text-[#A5A0FF]">Sign In for 48h</a></span>
+              <span><strong class="font-semibold text-[#373B46] dark:text-[#E5E7EB]">6h</strong> guest · <a href="/login" class="text-[#4F46E5] dark:text-[#A5A0FF] hover:underline font-medium">Sign in for 48h</a></span>
             )}
           </span>
         </div>
       </div>
+    </div>
+  </section>
 
-      <!-- Waveform & Processing HUD (Inspired by Soundwave in Reference) -->
-      <div id="processing-hud" class="hidden p-5 rounded-2xl bg-[#FCFBF8]/95 dark:bg-[#242936]/95 backdrop-blur-2xl border border-[#4F46E5]/30 dark:border-[#A5A0FF]/30 shadow-xl max-w-xl mx-auto space-y-3 animate-fade-in">
-        <div class="flex items-center justify-between text-xs">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#4F46E5] dark:bg-[#A5A0FF] animate-ping"></span>
-            <span id="hud-status-text" class="font-bold text-[#4F46E5] dark:text-[#A5A0FF] uppercase tracking-wider text-[11px]">
-              Processing Document...
-            </span>
-          </div>
-          <span class="text-[#656873] dark:text-[#A1A1AA] text-[11px] font-mono" id="hud-time-tag">Synthesizing bytes</span>
-        </div>
+  <!-- Main Workspace -->
+  <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-        <!-- Animated Waveform Bars -->
-        <div class="flex items-center justify-center gap-1.5 h-9 py-1 px-4 rounded-xl bg-[#F7F5EF] dark:bg-[#171923] border border-[#E9E5DC] dark:border-[#343A48]">
-          <span class="w-1 bg-[#4F46E5] dark:bg-[#A5A0FF] rounded-full animate-pulse h-3"></span>
-          <span class="w-1 bg-[#2563EB] dark:bg-[#60A5FA] rounded-full animate-pulse h-6 delay-75"></span>
-          <span class="w-1 bg-[#A78BFA] dark:bg-[#A5A0FF] rounded-full animate-pulse h-8 delay-150"></span>
-          <span class="w-1 bg-[#2563EB] dark:bg-[#60A5FA] rounded-full animate-pulse h-4 delay-100"></span>
-          <span class="w-1 bg-[#4F46E5] dark:bg-[#A5A0FF] rounded-full animate-pulse h-7 delay-200"></span>
-          <span class="w-1 bg-[#A78BFA] dark:bg-[#A5A0FF] rounded-full animate-pulse h-5 delay-300"></span>
-          <span class="w-1 bg-[#2563EB] dark:bg-[#60A5FA] rounded-full animate-pulse h-8 delay-150"></span>
-          <span class="w-1 bg-[#4F46E5] dark:bg-[#A5A0FF] rounded-full animate-pulse h-4 delay-75"></span>
-          <span class="w-1 bg-[#A78BFA] dark:bg-[#A5A0FF] rounded-full animate-pulse h-6 delay-200"></span>
-          <span class="w-1 bg-[#2563EB] dark:bg-[#60A5FA] rounded-full animate-pulse h-3 delay-100"></span>
-        </div>
-      </div>
-
-      <!-- Tool Selector Tabs (Pill Navigation) -->
-      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+    <!-- Tool Selector Tabs -->
+    <div class="flex justify-start sm:justify-center">
+      <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F0EEE7] dark:bg-[#1C202B] border border-[#E9E5DC] dark:border-[#343A48]">
         <button
           type="button"
           data-tool="merge"
-          class="tool-tab-btn active px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md bg-[#4F46E5] text-white dark:bg-[#A5A0FF] dark:text-[#171923] ring-2 ring-[#4F46E5]/30 dark:ring-[#A5A0FF]/40"
+          class="tool-tab-btn active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-150 flex items-center gap-1.5 cursor-pointer bg-[#FCFBF8] dark:bg-[#242936] text-[#4F46E5] dark:text-[#A5A0FF] border border-[#E9E5DC] dark:border-[#343A48] shadow-xs"
         >
-          <span>📑</span>
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+          </svg>
           <span>Merge PDFs</span>
         </button>
 
         <button
           type="button"
           data-tool="split"
-          class="tool-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer bg-[#FCFBF8] dark:bg-[#242936] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB] border border-[#E9E5DC] dark:border-[#343A48]"
+          class="tool-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB]"
         >
-          <span>✂️</span>
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+          </svg>
           <span>Split PDF</span>
         </button>
 
         <button
           type="button"
           data-tool="image-to-pdf"
-          class="tool-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer bg-[#FCFBF8] dark:bg-[#242936] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB] border border-[#E9E5DC] dark:border-[#343A48]"
+          class="tool-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB]"
         >
-          <span>🖼️</span>
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
           <span>Images to PDF</span>
         </button>
 
         <button
           type="button"
           data-tool="compress"
-          class="tool-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer bg-[#FCFBF8] dark:bg-[#242936] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB] border border-[#E9E5DC] dark:border-[#343A48]"
+          class="tool-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 flex items-center gap-1.5 cursor-pointer text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB]"
         >
-          <span>🗜️</span>
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
           <span>Compress PDF</span>
         </button>
       </div>
-
-      <!-- Workbench Interactive Tool Workspace -->
-      <div class="max-w-3xl mx-auto">
-        <div class="p-6 sm:p-10 rounded-3xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-sm relative overflow-hidden">
-          
-          <!-- Inner Top Edge Specular Highlight -->
-          <div class="pointer-events-none absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#4F46E5]/20 dark:via-[#A5A0FF]/30 to-transparent"></div>
-
-          <!-- Alert Container -->
-          <div id="tool-alert" class="hidden mb-6 p-4 rounded-2xl text-xs font-semibold flex items-center justify-between border">
-            <div class="flex items-center gap-2.5">
-              <span id="tool-alert-icon"></span>
-              <span id="tool-alert-msg"></span>
-            </div>
-            <button type="button" onclick="document.getElementById('tool-alert').classList.add('hidden')" class="opacity-70 hover:opacity-100 font-bold">✕</button>
-          </div>
-
-          <!-- ============================================== -->
-          <!-- 1. MERGE TOOL PANEL                            -->
-          <!-- ============================================== -->
-          <div id="panel-merge" class="tool-panel space-y-6">
-            <div class="space-y-1">
-              <h2 class="text-xl font-bold text-[#373B46] dark:text-[#E5E7EB] flex items-center gap-2">
-                <span>📑 Merge Multiple PDF Documents</span>
-              </h2>
-              <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
-                Select 2 or more PDF notes, chapter slides, or past papers. They will be seamlessly stitched into one unified study document.
-              </p>
-            </div>
-
-            <form id="merge-form" class="space-y-5">
-              <div
-                id="merge-dropzone"
-                class="relative border-2 border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors rounded-2xl p-8 text-center cursor-pointer bg-[#F7F5EF]/60 dark:bg-[#171923]/60 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
-              >
-                <input
-                  type="file"
-                  id="merge-files-input"
-                  name="files"
-                  multiple
-                  accept="application/pdf"
-                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div class="space-y-2 pointer-events-none">
-                  <div class="w-12 h-12 mx-auto rounded-2xl bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center text-xl">
-                    📁
-                  </div>
-                  <p class="text-sm font-bold text-[#373B46] dark:text-[#E5E7EB]">Click to browse or drop PDF files here</p>
-                  <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">Select 2 to 10 PDF documents (Max 3 MB each)</p>
-                </div>
-              </div>
-
-              <!-- Selected Files List -->
-              <div id="merge-file-list" class="hidden space-y-2">
-                <span class="text-xs font-bold text-[#373B46] dark:text-[#E5E7EB] uppercase tracking-wider block">Selected Documents:</span>
-                <div id="merge-items-container" class="space-y-1.5 max-h-48 overflow-y-auto no-scrollbar"></div>
-              </div>
-
-              <button
-                type="submit"
-                id="merge-submit-btn"
-                class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Stitch & Merge PDFs →</span>
-              </button>
-            </form>
-          </div>
-
-          <!-- ============================================== -->
-          <!-- 2. SPLIT TOOL PANEL                            -->
-          <!-- ============================================== -->
-          <div id="panel-split" class="tool-panel hidden space-y-6">
-            <div class="space-y-1">
-              <h2 class="text-xl font-bold text-[#373B46] dark:text-[#E5E7EB] flex items-center gap-2">
-                <span>✂️ Extract & Split PDF Pages</span>
-              </h2>
-              <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
-                Extract specific question paper sections, syllabus units, or custom page ranges without losing document quality.
-              </p>
-            </div>
-
-            <form id="split-form" class="space-y-5">
-              <div
-                id="split-dropzone"
-                class="relative border-2 border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors rounded-2xl p-8 text-center cursor-pointer bg-[#F7F5EF]/60 dark:bg-[#171923]/60 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
-              >
-                <input
-                  type="file"
-                  id="split-file-input"
-                  name="file"
-                  accept="application/pdf"
-                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div class="space-y-2 pointer-events-none">
-                  <div class="w-12 h-12 mx-auto rounded-2xl bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center text-xl">
-                    📄
-                  </div>
-                  <p class="text-sm font-bold text-[#373B46] dark:text-[#E5E7EB]">Click or drag a PDF document to split</p>
-                  <p id="split-selected-filename" class="text-xs text-[#656873] dark:text-[#A1A1AA]">Single document up to 3 MB</p>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="p-4 rounded-2xl bg-[#F7F5EF]/60 dark:bg-[#171923]/60 border border-[#E9E5DC] dark:border-[#343A48] space-y-1.5">
-                  <label class="block text-xs font-bold text-[#373B46] dark:text-[#E5E7EB] uppercase tracking-wider">
-                    Start Page
-                  </label>
-                  <input
-                    type="number"
-                    id="split-start-page"
-                    name="startPage"
-                    min="1"
-                    value="1"
-                    required
-                    class="w-full px-3.5 py-2 text-sm rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] dark:focus:ring-[#A5A0FF]"
-                  />
-                  <span class="text-[10px] text-[#656873] dark:text-[#A1A1AA] block">First page number to include</span>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-[#F7F5EF]/60 dark:bg-[#171923]/60 border border-[#E9E5DC] dark:border-[#343A48] space-y-1.5">
-                  <label class="block text-xs font-bold text-[#373B46] dark:text-[#E5E7EB] uppercase tracking-wider">
-                    End Page
-                  </label>
-                  <input
-                    type="number"
-                    id="split-end-page"
-                    name="endPage"
-                    min="1"
-                    value="2"
-                    required
-                    class="w-full px-3.5 py-2 text-sm rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-[#373B46] dark:text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] dark:focus:ring-[#A5A0FF]"
-                  />
-                  <span class="text-[10px] text-[#656873] dark:text-[#A1A1AA] block">Last page number to include</span>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                id="split-submit-btn"
-                class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Extract Page Range →</span>
-              </button>
-            </form>
-          </div>
-
-          <!-- ============================================== -->
-          <!-- 3. IMAGES TO PDF TOOL PANEL                    -->
-          <!-- ============================================== -->
-          <div id="panel-image-to-pdf" class="tool-panel hidden space-y-6">
-            <div class="space-y-1">
-              <h2 class="text-xl font-bold text-[#373B46] dark:text-[#E5E7EB] flex items-center gap-2">
-                <span>🖼️ Convert Handwritten Images to PDF</span>
-              </h2>
-              <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
-                Snap photos of whiteboard lectures or handwritten notes (JPG, PNG, WEBP). Convert them into a crisp, standardized multi-page PDF document.
-              </p>
-            </div>
-
-            <form id="images-form" class="space-y-5">
-              <div
-                id="images-dropzone"
-                class="relative border-2 border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors rounded-2xl p-8 text-center cursor-pointer bg-[#F7F5EF]/60 dark:bg-[#171923]/60 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
-              >
-                <input
-                  type="file"
-                  id="images-input"
-                  name="files"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp,image/jpg"
-                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div class="space-y-2 pointer-events-none">
-                  <div class="w-12 h-12 mx-auto rounded-2xl bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center text-xl">
-                    📸
-                  </div>
-                  <p class="text-sm font-bold text-[#373B46] dark:text-[#E5E7EB]">Click or drop note photos here</p>
-                  <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">Accepts JPG, PNG, WEBP (Max 3 MB each)</p>
-                </div>
-              </div>
-
-              <!-- Thumbnails Preview Container -->
-              <div id="images-preview-grid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-56 overflow-y-auto no-scrollbar p-1"></div>
-
-              <button
-                type="submit"
-                id="images-submit-btn"
-                class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Convert Images to PDF Pack →</span>
-              </button>
-            </form>
-          </div>
-
-          <!-- ============================================== -->
-          <!-- 4. COMPRESS TOOL PANEL                         -->
-          <!-- ============================================== -->
-          <div id="panel-compress" class="tool-panel hidden space-y-6">
-            <div class="space-y-1">
-              <h2 class="text-xl font-bold text-[#373B46] dark:text-[#E5E7EB] flex items-center gap-2">
-                <span>🗜️ Compress & Optimize PDF Size</span>
-              </h2>
-              <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
-                Shrink oversized scanned lecture notes and assignments down to submission size without losing mathematical formulas or font clarity.
-              </p>
-            </div>
-
-            <form id="compress-form" class="space-y-5">
-              <div
-                id="compress-dropzone"
-                class="relative border-2 border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors rounded-2xl p-8 text-center cursor-pointer bg-[#F7F5EF]/60 dark:bg-[#171923]/60 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
-              >
-                <input
-                  type="file"
-                  id="compress-file-input"
-                  name="file"
-                  accept="application/pdf"
-                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div class="space-y-2 pointer-events-none">
-                  <div class="w-12 h-12 mx-auto rounded-2xl bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center text-xl">
-                    📦
-                  </div>
-                  <p class="text-sm font-bold text-[#373B46] dark:text-[#E5E7EB]">Click or drag a PDF document to optimize</p>
-                  <p id="compress-selected-filename" class="text-xs text-[#656873] dark:text-[#A1A1AA]">Single document up to 3 MB</p>
-                </div>
-              </div>
-
-              <div class="p-4 rounded-2xl bg-[#F7F5EF]/60 dark:bg-[#171923]/60 border border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-between text-xs">
-                <span class="text-[#656873] dark:text-[#A1A1AA]">Compression Engine:</span>
-                <span class="font-bold text-[#4F46E5] dark:text-[#A5A0FF]">Smart Academic Balancing (Balanced DPI + Stream Deflation)</span>
-              </div>
-
-              <button
-                type="submit"
-                id="compress-submit-btn"
-                class="w-full py-3.5 px-6 rounded-2xl font-bold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>Compress & Optimize PDF →</span>
-              </button>
-            </form>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- Live Recent Processed Shelf (Instant Download) -->
-      <div id="recent-shelf" class="max-w-3xl mx-auto space-y-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]"></span>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-[#373B46] dark:text-[#E5E7EB]">
-              Your Processed Document Shelf
-            </h3>
-          </div>
-          <span class="text-[11px] text-[#656873] dark:text-[#A1A1AA]">Auto-expires after retention period</span>
-        </div>
-
-        <div id="shelf-cards-container" class="space-y-2.5">
-          {userFiles.length > 0 ? (
-            userFiles.map((doc) => {
-              const hoursLeft = getHoursRemaining(doc.expiresAt);
-              return (
-                <div class="p-4 rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#4F46E5]/40 dark:hover:border-[#A5A0FF]/40 transition-all shadow-sm">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center font-bold text-xs shrink-0">
-                      📄
-                    </div>
-                    <div class="min-w-0">
-                      <span class="text-xs font-bold text-[#373B46] dark:text-[#E5E7EB] block truncate">{doc.outputName}</span>
-                      <div class="flex items-center gap-2 text-[10px] text-[#656873] dark:text-[#A1A1AA]">
-                        <span>{formatBytes(doc.size)}</span>
-                        <span>•</span>
-                        <span class="text-[#4F46E5] dark:text-[#A5A0FF] font-medium">⏳ {hoursLeft}h remaining</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <a
-                    href={`/api/pdf/download?id=${doc.id}`}
-                    download={doc.outputName}
-                    class="px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338ca] text-white dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] dark:text-[#171923] text-xs font-bold transition-all shrink-0 text-center flex items-center justify-center gap-1.5 shadow-sm"
-                  >
-                    <span>Download</span>
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                  </a>
-                </div>
-              );
-            })
-          ) : (
-            <div id="shelf-empty-state" class="p-8 text-center rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] space-y-1">
-              <p class="text-xs font-medium text-[#656873] dark:text-[#A1A1AA]">No documents processed yet in this session.</p>
-              <p class="text-[11px] text-[#656873]/80 dark:text-[#A1A1AA]/80">Pick any tool above to merge, split, compress or convert your study files.</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <!-- Technical HUD Footer Metadata (Inspired by Reference) -->
-      <div class="flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#656873] dark:text-[#A1A1AA] pt-8 border-t border-[#E9E5DC] dark:border-[#343A48] gap-4">
-        <!-- Floating URL Pill on bottom left -->
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-[#373B46] dark:text-[#E5E7EB] font-mono text-xs shadow-sm">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#4F46E5] dark:bg-[#A5A0FF]"></span>
-          <span>studdybuddy.in</span>
-        </div>
-
-        <!-- Inspirational Tagline on bottom right -->
-        <div class="text-center sm:text-right font-bold uppercase tracking-[0.2em] text-[10px] text-[#656873] dark:text-[#A1A1AA]">
-          BUILDING BRIGHTER MINDS TOGETHER
-        </div>
-      </div>
-
     </div>
-  </main>
+
+    <!-- Active Processing Status Bar -->
+    <div id="processing-hud" class="hidden px-4 py-3 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#4F46E5]/30 dark:border-[#A5A0FF]/30 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-[#4F46E5] dark:text-[#A5A0FF] animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <span id="hud-status-text" class="font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+          Processing Document...
+        </span>
+      </div>
+      <span class="text-[#656873] dark:text-[#A1A1AA] text-[11px]" id="hud-time-tag">Working on server</span>
+    </div>
+
+    <!-- Tool Workspace Card -->
+    <div class="p-5 sm:p-6 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48]">
+      <!-- Alert Container -->
+      <div id="tool-alert" class="hidden mb-5 px-4 py-3 rounded-lg text-xs font-medium flex items-center justify-between border">
+        <div class="flex items-center gap-2">
+          <span id="tool-alert-icon"></span>
+          <span id="tool-alert-msg"></span>
+        </div>
+        <button type="button" onclick="document.getElementById('tool-alert').classList.add('hidden')" class="opacity-70 hover:opacity-100 font-semibold cursor-pointer">✕</button>
+      </div>
+
+      <!-- 1. MERGE TOOL PANEL -->
+      <div id="panel-merge" class="tool-panel space-y-5">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+            Merge Multiple PDF Documents
+          </h2>
+          <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
+            Select 2 or more PDF notes, chapter slides, or past papers to combine into one document.
+          </p>
+        </div>
+
+        <form id="merge-form" class="space-y-4">
+          <div
+            id="merge-dropzone"
+            class="relative border border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors duration-150 rounded-xl p-6 text-center cursor-pointer bg-[#F7F5EF] dark:bg-[#1C202B] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
+          >
+            <input
+              type="file"
+              id="merge-files-input"
+              name="files"
+              multiple
+              accept="application/pdf"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="space-y-1.5 pointer-events-none">
+              <div class="w-9 h-9 mx-auto rounded-lg bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-[#373B46] dark:text-[#E5E7EB]">Click to browse or drop PDF files here</p>
+              <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">Select 2 to 10 PDF documents (Max 3 MB each)</p>
+            </div>
+          </div>
+
+          <!-- Selected Files List -->
+          <div id="merge-file-list" class="hidden space-y-2">
+            <span class="text-[11px] font-semibold text-[#656873] dark:text-[#A1A1AA] uppercase tracking-wider block">Selected Documents</span>
+            <div id="merge-items-container" class="space-y-1.5 max-h-48 overflow-y-auto no-scrollbar"></div>
+          </div>
+
+          <button
+            type="submit"
+            id="merge-submit-btn"
+            class="w-full h-10 px-4 rounded-lg font-semibold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] transition-colors duration-150 cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Merge PDFs</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- 2. SPLIT TOOL PANEL -->
+      <div id="panel-split" class="tool-panel hidden space-y-5">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+            Extract &amp; Split PDF Pages
+          </h2>
+          <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
+            Extract specific question paper sections, syllabus units, or custom page ranges without losing quality.
+          </p>
+        </div>
+
+        <form id="split-form" class="space-y-4">
+          <div
+            id="split-dropzone"
+            class="relative border border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors duration-150 rounded-xl p-6 text-center cursor-pointer bg-[#F7F5EF] dark:bg-[#1C202B] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
+          >
+            <input
+              type="file"
+              id="split-file-input"
+              name="file"
+              accept="application/pdf"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="space-y-1.5 pointer-events-none">
+              <div class="w-9 h-9 mx-auto rounded-lg bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-[#373B46] dark:text-[#E5E7EB]">Click or drag a PDF document to split</p>
+              <p id="split-selected-filename" class="text-xs text-[#656873] dark:text-[#A1A1AA]">Single document up to 3 MB</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="split-start-page" class="block text-xs font-medium text-[#373B46] dark:text-[#E5E7EB]">
+                Start Page
+              </label>
+              <input
+                type="number"
+                id="split-start-page"
+                name="startPage"
+                min="1"
+                value="1"
+                required
+                class="w-full h-9 px-3 text-sm rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#1C202B] text-[#373B46] dark:text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] dark:focus:ring-[#A5A0FF]"
+              />
+              <span class="text-[11px] text-[#656873] dark:text-[#A1A1AA] block">First page number to include</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="split-end-page" class="block text-xs font-medium text-[#373B46] dark:text-[#E5E7EB]">
+                End Page
+              </label>
+              <input
+                type="number"
+                id="split-end-page"
+                name="endPage"
+                min="1"
+                value="2"
+                required
+                class="w-full h-9 px-3 text-sm rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#1C202B] text-[#373B46] dark:text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#4F46E5] dark:focus:ring-[#A5A0FF]"
+              />
+              <span class="text-[11px] text-[#656873] dark:text-[#A1A1AA] block">Last page number to include</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="split-submit-btn"
+            class="w-full h-10 px-4 rounded-lg font-semibold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] transition-colors duration-150 cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Extract Page Range</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- 3. IMAGES TO PDF TOOL PANEL -->
+      <div id="panel-image-to-pdf" class="tool-panel hidden space-y-5">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+            Convert Images to PDF
+          </h2>
+          <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
+            Combine whiteboard photos or handwritten note scans (JPG, PNG, WEBP) into a single multi-page PDF.
+          </p>
+        </div>
+
+        <form id="images-form" class="space-y-4">
+          <div
+            id="images-dropzone"
+            class="relative border border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors duration-150 rounded-xl p-6 text-center cursor-pointer bg-[#F7F5EF] dark:bg-[#1C202B] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
+          >
+            <input
+              type="file"
+              id="images-input"
+              name="files"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/jpg"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="space-y-1.5 pointer-events-none">
+              <div class="w-9 h-9 mx-auto rounded-lg bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-[#373B46] dark:text-[#E5E7EB]">Click or drop note photos here</p>
+              <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">Accepts JPG, PNG, WEBP (Max 3 MB each)</p>
+            </div>
+          </div>
+
+          <!-- Thumbnails Preview Container -->
+          <div id="images-preview-grid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-56 overflow-y-auto no-scrollbar p-1"></div>
+
+          <button
+            type="submit"
+            id="images-submit-btn"
+            class="w-full h-10 px-4 rounded-lg font-semibold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] transition-colors duration-150 cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Convert Images to PDF</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- 4. COMPRESS TOOL PANEL -->
+      <div id="panel-compress" class="tool-panel hidden space-y-5">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+            Compress &amp; Optimize PDF Size
+          </h2>
+          <p class="text-xs text-[#656873] dark:text-[#A1A1AA]">
+            Reduce file size for scanned lecture notes and assignments while preserving text and formula readability.
+          </p>
+        </div>
+
+        <form id="compress-form" class="space-y-4">
+          <div
+            id="compress-dropzone"
+            class="relative border border-dashed border-[#E9E5DC] dark:border-[#343A48] hover:border-[#4F46E5] dark:hover:border-[#A5A0FF] transition-colors duration-150 rounded-xl p-6 text-center cursor-pointer bg-[#F7F5EF] dark:bg-[#1C202B] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342]"
+          >
+            <input
+              type="file"
+              id="compress-file-input"
+              name="file"
+              accept="application/pdf"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="space-y-1.5 pointer-events-none">
+              <div class="w-9 h-9 mx-auto rounded-lg bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-[#373B46] dark:text-[#E5E7EB]">Click or drag a PDF document to optimize</p>
+              <p id="compress-selected-filename" class="text-xs text-[#656873] dark:text-[#A1A1AA]">Single document up to 3 MB</p>
+            </div>
+          </div>
+
+          <div class="px-3.5 py-2.5 rounded-lg bg-[#F7F5EF] dark:bg-[#1C202B] border border-[#E9E5DC] dark:border-[#343A48] flex items-center justify-between gap-2 text-xs">
+            <span class="text-[#656873] dark:text-[#A1A1AA]">Optimization</span>
+            <span class="font-medium text-[#373B46] dark:text-[#E5E7EB]">Stream deflation &amp; object cleanup</span>
+          </div>
+
+          <button
+            type="submit"
+            id="compress-submit-btn"
+            class="w-full h-10 px-4 rounded-lg font-semibold text-sm text-white dark:text-[#171923] bg-[#4F46E5] hover:bg-[#4338ca] dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] transition-colors duration-150 cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Compress PDF</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Recent Processed Documents -->
+    <div id="recent-shelf" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-[#373B46] dark:text-[#E5E7EB]">
+          Processed Documents
+        </h3>
+        <span class="text-xs text-[#656873] dark:text-[#A1A1AA]">Auto-expires after retention period</span>
+      </div>
+
+      <div id="shelf-cards-container" class="rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] divide-y divide-[#E9E5DC] dark:divide-[#343A48] overflow-hidden">
+        {userFiles.length > 0 ? (
+          userFiles.map((doc) => {
+            const hoursLeft = getHoursRemaining(doc.expiresAt);
+            return (
+              <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F0EEE7]/50 dark:hover:bg-[#2D3342]/50 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-[#F0EEE7] dark:bg-[#2B3140] border border-[#E9E5DC] dark:border-[#343A48] text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="text-xs font-semibold text-[#373B46] dark:text-[#E5E7EB] block truncate">{doc.outputName}</span>
+                    <div class="flex items-center gap-2 text-[11px] text-[#656873] dark:text-[#A1A1AA]">
+                      <span>{formatBytes(doc.size)}</span>
+                      <span>·</span>
+                      <span>{hoursLeft}h remaining</span>
+                    </div>
+                  </div>
+                </div>
+
+                <a
+                  href={`/api/pdf/download?id=${doc.id}`}
+                  download={doc.outputName}
+                  class="h-8 px-3 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] dark:text-[#171923] text-xs font-semibold transition-colors shrink-0 inline-flex items-center justify-center gap-1.5"
+                >
+                  <span>Download</span>
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                </a>
+              </div>
+            );
+          })
+        ) : (
+          <div id="shelf-empty-state" class="p-8 text-center space-y-1">
+            <p class="text-xs font-medium text-[#656873] dark:text-[#A1A1AA]">No documents processed yet in this session.</p>
+            <p class="text-[11px] text-[#656873]/80 dark:text-[#A1A1AA]/80">Select a tool above to merge, split, convert, or compress your study files.</p>
+          </div>
+        )}
+      </div>
+    </div>
+
+  </section>
 
   <Footer slot="footer" />
 </Layout>
@@ -541,11 +469,11 @@ function getHoursRemaining(expiresAt: number): number {
     btn.addEventListener('click', () => {
       const tool = btn.getAttribute('data-tool');
       tabButtons.forEach((b) => {
-        b.classList.remove('active', 'bg-[#4F46E5]', 'text-white', 'dark:bg-[#A5A0FF]', 'dark:text-[#171923]', 'ring-2', 'ring-[#4F46E5]/30', 'dark:ring-[#A5A0FF]/40', 'shadow-md');
-        b.classList.add('bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#656873]', 'dark:text-[#A1A1AA]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]');
+        b.classList.remove('active', 'font-semibold', 'bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#4F46E5]', 'dark:text-[#A5A0FF]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]', 'shadow-xs');
+        b.classList.add('font-medium', 'text-[#656873]', 'dark:text-[#A1A1AA]');
       });
-      btn.classList.remove('bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#656873]', 'dark:text-[#A1A1AA]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]');
-      btn.classList.add('active', 'bg-[#4F46E5]', 'text-white', 'dark:bg-[#A5A0FF]', 'dark:text-[#171923]', 'ring-2', 'ring-[#4F46E5]/30', 'dark:ring-[#A5A0FF]/40', 'shadow-md');
+      btn.classList.remove('font-medium', 'text-[#656873]', 'dark:text-[#A1A1AA]');
+      btn.classList.add('active', 'font-semibold', 'bg-[#FCFBF8]', 'dark:bg-[#242936]', 'text-[#4F46E5]', 'dark:text-[#A5A0FF]', 'border', 'border-[#E9E5DC]', 'dark:border-[#343A48]', 'shadow-xs');
 
       panels.forEach((p) => p.classList.add('hidden'));
       const activePanel = document.getElementById(`panel-${tool}`);
@@ -571,27 +499,29 @@ function getHoursRemaining(expiresAt: number): number {
     if (emptyShelf) emptyShelf.remove();
     const downloadHref = objectUrl || `/api/pdf/download?id=${encodeURIComponent(docId)}`;
     const card = document.createElement('div');
-    card.className = 'p-4 rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-[#4F46E5]/40 dark:hover:border-[#A5A0FF]/40 transition-all animate-fade-in shadow-sm';
+    card.className = 'px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F0EEE7]/50 dark:hover:bg-[#2D3342]/50 transition-colors';
     card.innerHTML = `
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center font-bold text-xs shrink-0">
-          📄
+        <div class="w-8 h-8 rounded-lg bg-[#F0EEE7] dark:bg-[#2B3140] border border-[#E9E5DC] dark:border-[#343A48] text-[#4F46E5] dark:text-[#A5A0FF] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
         </div>
         <div class="min-w-0">
-          <span class="text-xs font-bold text-[#373B46] dark:text-[#E5E7EB] block truncate">${escapeHtml(filename)}</span>
-          <div class="flex items-center gap-2 text-[10px] text-[#656873] dark:text-[#A1A1AA]">
-            <span class="text-[#2563EB] dark:text-[#60A5FA] font-semibold">Ready to save</span>
-            <span>•</span>
-            <span class="text-[#4F46E5] dark:text-[#A5A0FF] font-medium">⏳ ${escapeHtml(ttlText)}</span>
+          <span class="text-xs font-semibold text-[#373B46] dark:text-[#E5E7EB] block truncate">${escapeHtml(filename)}</span>
+          <div class="flex items-center gap-2 text-[11px] text-[#656873] dark:text-[#A1A1AA]">
+            <span class="text-[#2563EB] dark:text-[#60A5FA] font-medium">Ready to save</span>
+            <span>·</span>
+            <span>${escapeHtml(ttlText)}</span>
           </div>
         </div>
       </div>
       <a
         href="${downloadHref}"
         download="${escapeHtml(filename)}"
-        class="shelf-dl-btn px-4 py-2 rounded-xl bg-[#4F46E5] hover:bg-[#4338ca] text-white dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] dark:text-[#171923] text-xs font-bold transition-all shrink-0 text-center flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+        class="shelf-dl-btn h-8 px-3 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white dark:bg-[#A5A0FF] dark:hover:bg-[#908aff] dark:text-[#171923] text-xs font-semibold transition-colors shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer"
       >
-        <span>Download Now</span>
+        <span>Download</span>
         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
@@ -610,7 +540,7 @@ function getHoursRemaining(expiresAt: number): number {
       dropzone.addEventListener(eventName, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        dropzone.classList.add('border-[#4F46E5]', 'dark:border-[#A5A0FF]', 'bg-[#F0EEE7]', 'dark:bg-[#2D3342]', 'scale-[1.01]');
+        dropzone.classList.add('border-[#4F46E5]', 'dark:border-[#A5A0FF]', 'bg-[#F0EEE7]', 'dark:bg-[#2D3342]');
       });
     });
 
@@ -618,7 +548,7 @@ function getHoursRemaining(expiresAt: number): number {
       dropzone.addEventListener(eventName, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        dropzone.classList.remove('border-[#4F46E5]', 'dark:border-[#A5A0FF]', 'bg-[#F0EEE7]', 'dark:bg-[#2D3342]', 'scale-[1.01]');
+        dropzone.classList.remove('border-[#4F46E5]', 'dark:border-[#A5A0FF]', 'bg-[#F0EEE7]', 'dark:bg-[#2D3342]');
       });
     });
 
@@ -655,7 +585,7 @@ function getHoursRemaining(expiresAt: number): number {
     mergeContainer.innerHTML = '';
     Array.from(mergeInput.files).forEach((f, idx) => {
       const item = document.createElement('div');
-      item.className = 'flex items-center justify-between p-2 rounded-xl bg-[#F7F5EF] dark:bg-[#171923] border border-[#E9E5DC] dark:border-[#343A48] text-xs';
+      item.className = 'flex items-center justify-between px-3 py-2 rounded-lg bg-[#F7F5EF] dark:bg-[#1C202B] border border-[#E9E5DC] dark:border-[#343A48] text-xs';
       item.innerHTML = `
         <span class="text-[#373B46] dark:text-[#E5E7EB] truncate max-w-xs font-medium">#${idx + 1} ${escapeHtml(f.name)}</span>
         <span class="text-[#656873] dark:text-[#A1A1AA] font-mono text-[10px]">${(f.size / 1024).toFixed(0)} KB</span>

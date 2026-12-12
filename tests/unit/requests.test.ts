@@ -12,7 +12,7 @@ describe('Module 3: Student-to-Student Resource Requests & Fulfillment', () => {
     const req = await createResourceRequest({
       requesterId: 'usr-student-asker',
       requesterName: 'Aarav Shah',
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       programId: 'btech-cse',
       subjectId: 'dsa',
       subjectName: 'Data Structures & Algorithms',
@@ -51,7 +51,7 @@ describe('Module 3: Student-to-Student Resource Requests & Fulfillment', () => {
     const req = await createResourceRequest({
       requesterId: 'usr-student-different',
       requesterName: 'Kunal Verma',
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       programId: 'btech-cse',
       subjectId: 'eng-math-1',
       subjectName: 'Engineering Mathematics I',
@@ -75,7 +75,7 @@ describe('Module 3: Student-to-Student Resource Requests & Fulfillment', () => {
     const req = await createResourceRequest({
       requesterId: 'usr-same-student',
       requesterName: 'Rohan Gupta',
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       programId: 'btech-cse',
       subjectId: 'c-prog',
       subjectName: 'C Programming',
@@ -92,7 +92,7 @@ describe('Module 3: Student-to-Student Resource Requests & Fulfillment', () => {
     const req = await createResourceRequest({
       requesterId: 'usr-close-tester',
       requesterName: 'Priya Mehta',
-      universityId: 'parul-university',
+      departmentId: 'engineering-technology',
       programId: 'bca',
       subjectId: 'dbms',
       subjectName: 'DBMS',

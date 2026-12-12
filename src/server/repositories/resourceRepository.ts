@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { deleteObjectFromStorage } from '../storage/storage';
+import { normalizeProgramAndBranch, getSubjectsByCurriculum } from './catalogRepository';
 
 import os from 'node:os';
 
@@ -103,9 +104,9 @@ export function writeLocalRecentViews(views: RecentlyViewedResource[]) {
 
 export interface ResourceFilterOptions {
   search?: string;
-  universityId?: string;
-  facultyId?: string;
+  departmentId?: string;
   programId?: string;
+  branchId?: string;
   academicTermId?: string;
   subjectId?: string;
   category?: ResourceCategory;
@@ -141,19 +142,65 @@ export async function searchResources(options: ResourceFilterOptions = {}): Prom
     // By default, public search only returns approved resources unless explicitly specified
     query.status = options.status || 'approved';
 
-    if (options.universityId) query.universityId = options.universityId;
-    if (options.facultyId) query.facultyId = options.facultyId;
-    if (options.programId) query.programId = options.programId;
-    if (options.academicTermId) query.academicTermId = options.academicTermId;
+    const andConditions: any[] = [];
+
+    if (options.departmentId) {
+      const cleanDept = options.departmentId.trim().replace(/^(dept-|fac-)/, '');
+      andConditions.push({
+        $or: [
+          { departmentId: cleanDept },
+          { departmentId: `dept-${cleanDept}` },
+          { facultyId: cleanDept },
+          { facultyId: `fac-${cleanDept}` },
+        ],
+      });
+    }
+    if (options.programId || options.branchId) {
+      const { programSlug, branchSlug } = normalizeProgramAndBranch(options.programId, options.branchId);
+      const termNum = options.academicTermId ? parseInt(options.academicTermId.replace(/\D/g, ''), 10) : undefined;
+      const sharedSubjs = programSlug
+        ? await getSubjectsByCurriculum(programSlug, !isNaN(termNum || NaN) ? termNum : undefined, branchSlug)
+        : [];
+      const sharedSubjSlugs = sharedSubjs.flatMap((s) => [s.slug, `subj-${s.slug}`]);
+
+      const matchOr: any[] = [];
+      if (programSlug) {
+        matchOr.push({ programId: programSlug });
+        if (branchSlug) {
+          matchOr.push({ programId: `prog-${programSlug}-${branchSlug}` });
+          matchOr.push({ sharedWith: { $elemMatch: { programId: programSlug, branchId: branchSlug } } });
+        } else {
+          matchOr.push({ programId: `prog-${programSlug}` });
+          matchOr.push({ sharedWith: { $elemMatch: { programId: programSlug } } });
+        }
+      }
+      if (sharedSubjSlugs.length > 0) {
+        matchOr.push({ subjectId: { $in: sharedSubjSlugs } });
+      }
+      if (matchOr.length > 0) {
+        andConditions.push({ $or: matchOr });
+      }
+    }
+    if (options.academicTermId) {
+      const tNum = options.academicTermId.replace(/\D/g, '');
+      andConditions.push({
+        $or: [
+          { academicTermId: options.academicTermId },
+          ...(tNum ? [{ academicTermId: `term-${tNum}` }, { academicTermId: `semester-${tNum}` }] : []),
+        ],
+      });
+    }
     if (options.subjectId) {
       const sId = options.subjectId.trim();
       const rawId = sId.replace(/^subj-/, '');
-      query.$or = [
-        { subjectId: sId },
-        { subjectId: rawId },
-        { subjectId: `subj-${rawId}` },
-        { subjectId: { $regex: new RegExp(`^${rawId}$`, 'i') } },
-      ];
+      andConditions.push({
+        $or: [
+          { subjectId: sId },
+          { subjectId: rawId },
+          { subjectId: `subj-${rawId}` },
+          { subjectId: { $regex: new RegExp(`^${rawId}$`, 'i') } },
+        ],
+      });
     }
     if (options.category) query.category = options.category;
     if (options.examYear) query.examYear = options.examYear;
@@ -162,11 +209,21 @@ export async function searchResources(options: ResourceFilterOptions = {}): Prom
 
     if (options.search && options.search.trim()) {
       const term = options.search.trim();
-      query.$or = [
-        { title: { $regex: term, $options: 'i' } },
-        { description: { $regex: term, $options: 'i' } },
-        { originalFilename: { $regex: term, $options: 'i' } },
-      ];
+      andConditions.push({
+        $or: [
+          { title: { $regex: term, $options: 'i' } },
+          { description: { $regex: term, $options: 'i' } },
+          { originalFilename: { $regex: term, $options: 'i' } },
+          { subjectId: { $regex: term, $options: 'i' } },
+          { category: { $regex: term, $options: 'i' } },
+          { departmentId: { $regex: term, $options: 'i' } },
+          { academicTermId: { $regex: term, $options: 'i' } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      query.$and = andConditions;
     }
 
     const sortObj: any = {};
@@ -191,10 +248,41 @@ export async function searchResources(options: ResourceFilterOptions = {}): Prom
   } catch (err) {
     // Return local stored resources and fallback sample data filtered in memory
     const combinedPool = [...readLocalResources(), ...FALLBACK_RESOURCES];
+    const { programSlug: targetProg, branchSlug: targetBranch } = normalizeProgramAndBranch(
+      options.programId,
+      options.branchId
+    );
+    const termNum = options.academicTermId ? parseInt(options.academicTermId.replace(/\D/g, ''), 10) : undefined;
+    const sharedSubjs = targetProg
+      ? await getSubjectsByCurriculum(targetProg, !isNaN(termNum || NaN) ? termNum : undefined, targetBranch)
+      : [];
+    const sharedSubjSet = new Set(sharedSubjs.map((s) => s.slug));
+
     let items = combinedPool.filter((r) => {
       if (options.status && r.status !== options.status) return false;
+      if (options.departmentId) {
+        const targetDept = options.departmentId.trim().toLowerCase().replace(/^(dept-|fac-)/, '');
+        const rDept = (r.departmentId || r.facultyId || '').trim().toLowerCase().replace(/^(dept-|fac-)/, '');
+        if (rDept !== targetDept) return false;
+      }
       if (options.category && r.category !== options.category) return false;
-      if (options.programId && r.programId !== options.programId) return false;
+      if (options.fileExtension && r.fileExtension !== options.fileExtension) return false;
+      if (targetProg || targetBranch) {
+        const rNorm = normalizeProgramAndBranch(r.programId, r.branchId, r.departmentId || r.facultyId);
+        const rSubjClean = (r.subjectId || '').toLowerCase().replace(/^subj-/, '');
+        const directMatch =
+          (!targetProg || rNorm.programSlug === targetProg) &&
+          (!targetBranch || !rNorm.branchSlug || rNorm.branchSlug === targetBranch);
+        const sharedMatch =
+          Array.isArray(r.sharedWith) &&
+          r.sharedWith.some((sw) => sw.programId === targetProg && (!targetBranch || !sw.branchId || sw.branchId === targetBranch));
+        const sharedSubjMatch = sharedSubjSet.has(rSubjClean);
+        if (!directMatch && !sharedMatch && !sharedSubjMatch) return false;
+      }
+      if (options.academicTermId && termNum && !isNaN(termNum)) {
+        const rTermNum = parseInt((r.academicTermId || '').replace(/\D/g, ''), 10);
+        if (!isNaN(rTermNum) && rTermNum !== termNum) return false;
+      }
       if (options.subjectId) {
         const sId = options.subjectId.trim().toLowerCase().replace(/^subj-/, '');
         const rSubj = (r.subjectId || '').trim().toLowerCase().replace(/^subj-/, '');
@@ -202,11 +290,30 @@ export async function searchResources(options: ResourceFilterOptions = {}): Prom
       }
       if (options.contributorId && r.contributorId !== options.contributorId) return false;
       if (options.search) {
-        const q = options.search.toLowerCase();
-        return r.title.toLowerCase().includes(q) || (r.description && r.description.toLowerCase().includes(q));
+        const q = options.search.toLowerCase().trim();
+        const haystack = [
+          r.title,
+          r.description || '',
+          r.originalFilename || '',
+          r.subjectId || '',
+          r.category || '',
+          r.departmentId || r.facultyId || '',
+          r.academicTermId || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(q);
       }
       return true;
     });
+
+    if (options.sortBy === 'downloads') {
+      items.sort((a, b) => (b.downloadCount || 0) - (a.downloadCount || 0));
+    } else if (options.sortBy === 'views') {
+      items.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
+    } else {
+      items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
 
     return {
       resources: items.slice(skip, skip + limit),
@@ -405,10 +512,10 @@ export async function deleteUserResource(
  */
 export async function recordResourceView(
   userId: string,
-  universityId: string,
-  resourceId: string
+  resourceId: string,
+  departmentId?: string
 ): Promise<void> {
-  if (!userId || !resourceId || !universityId) return;
+  if (!userId || !resourceId) return;
   const now = new Date();
 
   // 1. Maintain local fallback store immediately (<1ms)
@@ -417,7 +524,7 @@ export async function recordResourceView(
     const filtered = views.filter((v) => !(v.userId === userId && v.resourceId === resourceId));
     filtered.unshift({
       userId,
-      universityId,
+      departmentId,
       resourceId,
       viewedAt: now,
     });
@@ -435,7 +542,7 @@ export async function recordResourceView(
         { userId, resourceId },
         {
           $set: {
-            universityId,
+            departmentId,
             viewedAt: now,
           },
         },
@@ -446,22 +553,29 @@ export async function recordResourceView(
 }
 
 /**
- * Get recently viewed resources for a student within their authorized university space.
- * Only returns resources that still exist, are approved, and belong to this university.
+ * Get recently viewed approved resources for a student (optionally filtered by department).
  */
 export async function getRecentlyViewedResources(
   userId: string,
-  universityId: string,
-  limit: number = 6
+  limit: number = 6,
+  departmentId?: string
 ): Promise<Array<Resource & { viewedAt: Date }>> {
-  if (!userId || !universityId) return [];
+  if (!userId) return [];
 
   let recentEntries: Array<{ resourceId: string; viewedAt: Date }> = [];
+  const cleanDept = departmentId?.replace(/^(dept-|fac-)/, '');
 
   // 1. Check local store first (sub-millisecond)
   const localViews = readLocalRecentViews();
   const localMatching = localViews
-    .filter((v) => v.userId === userId && v.universityId === universityId)
+    .filter((v) => {
+      if (v.userId !== userId) return false;
+      if (cleanDept) {
+        const vDept = (v.departmentId || '').replace(/^(dept-|fac-)/, '');
+        if (vDept && vDept !== cleanDept) return false;
+      }
+      return true;
+    })
     .sort((a, b) => b.viewedAt.getTime() - a.viewedAt.getTime())
     .slice(0, limit * 2)
     .map((d) => ({ resourceId: d.resourceId, viewedAt: d.viewedAt }));
@@ -472,9 +586,11 @@ export async function getRecentlyViewedResources(
     // 2. Fallback to MongoDB
     try {
       const db = await getDb();
+      const query: any = { userId };
+      if (cleanDept) query.departmentId = cleanDept;
       const docs = await db
         .collection<RecentlyViewedResource>('recentlyViewedResources')
-        .find({ userId, universityId })
+        .find(query)
         .sort({ viewedAt: -1 })
         .limit(limit * 2)
         .toArray();
@@ -485,7 +601,7 @@ export async function getRecentlyViewedResources(
           viewedAt: new Date(d.viewedAt),
         }));
       }
-    } catch (err) {
+    } catch {
       // fallback
     }
   }
@@ -501,9 +617,12 @@ export async function getRecentlyViewedResources(
     const resource = await getResourceById(entry.resourceId);
     if (!resource) continue;
 
-    // Strict access validation: must be approved and match university
+    // Strict access validation: must be approved
     if (resource.status !== 'approved' && (resource.status as string) !== 'published') continue;
-    if (resource.universityId && resource.universityId !== universityId) continue;
+    if (cleanDept) {
+      const rDept = (resource.departmentId || resource.facultyId || '').replace(/^(dept-|fac-)/, '');
+      if (rDept !== cleanDept) continue;
+    }
 
     result.push({
       ...resource,

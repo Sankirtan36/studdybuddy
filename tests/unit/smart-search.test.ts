@@ -1,30 +1,44 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import {
   recordResourceView,
   getRecentlyViewedResources,
+  searchResources,
+  readLocalRecentViews,
+  readLocalResources,
   writeLocalRecentViews,
   writeLocalResources,
 } from '../../src/server/repositories/resourceRepository';
-import type { Resource } from '../../src/types';
+import type { RecentlyViewedResource, Resource } from '../../src/types';
 
-describe('University-Specific Smart Search & Recently Viewed Resources', () => {
-  const uniA = 'parul-university';
-  const uniB = 'gtu';
+describe('Department-Based Smart Search & Recently Viewed Resources', () => {
+  const deptA = 'engineering-technology';
+  const deptB = 'it-computer-science';
   const studentA = 'usr-student-test-a';
   const studentB = 'usr-student-test-b';
 
+  let originalResources: Resource[] = [];
+  let originalViews: RecentlyViewedResource[] = [];
+
+  beforeAll(() => {
+    originalResources = readLocalResources();
+    originalViews = readLocalRecentViews();
+  });
+
   beforeEach(() => {
-    // Clear recent views for clean testing
     writeLocalRecentViews([]);
   });
 
+  afterAll(() => {
+    writeLocalResources(originalResources);
+    writeLocalRecentViews(originalViews);
+  });
+
   it('records resource views and updates viewedAt on repeated visits (de-duplication)', async () => {
-    // Setup test resource
     const resA: Resource = {
       _id: 'res-test-dsa-1',
       title: 'Data Structures Notes',
-      universityId: uniA,
-      facultyId: 'fac-eng',
+      departmentId: deptA,
+      facultyId: deptA,
       programId: 'prog-btech-cse',
       academicTermId: 'term-3',
       subjectId: 'subj-dsa',
@@ -43,34 +57,29 @@ describe('University-Specific Smart Search & Recently Viewed Resources', () => {
       updatedAt: new Date(),
     };
 
-    const existingResources = [resA];
-    writeLocalResources(existingResources);
+    writeLocalResources([resA]);
 
-    // First view
-    await recordResourceView(studentA, uniA, 'res-test-dsa-1');
-    let recent = await getRecentlyViewedResources(studentA, uniA, 5);
+    await recordResourceView(studentA, 'res-test-dsa-1', deptA);
+    let recent = await getRecentlyViewedResources(studentA, 5, deptA);
     expect(recent.length).toBe(1);
     expect(recent[0]._id).toBe('res-test-dsa-1');
     const firstTimestamp = recent[0].viewedAt.getTime();
 
-    // Small delay to ensure timestamp increment
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    // Second view of the SAME resource
-    await recordResourceView(studentA, uniA, 'res-test-dsa-1');
-    recent = await getRecentlyViewedResources(studentA, uniA, 5);
+    await recordResourceView(studentA, 'res-test-dsa-1', deptA);
+    recent = await getRecentlyViewedResources(studentA, 5, deptA);
 
-    // Must be de-duplicated: still exactly 1 entry, but updated timestamp
     expect(recent.length).toBe(1);
     expect(recent[0].viewedAt.getTime()).toBeGreaterThanOrEqual(firstTimestamp);
   });
 
-  it('enforces strict university isolation: student viewing Uni A cannot see Uni B history', async () => {
+  it('searches approved documents across departments and filters by departmentId', async () => {
     const resA: Resource = {
-      _id: 'res-test-uni-a',
-      title: 'Parul University Engineering Physics',
-      universityId: uniA,
-      facultyId: 'fac-eng',
+      _id: 'res-test-dept-a',
+      title: 'Engineering Physics Unit 1 Notes',
+      departmentId: deptA,
+      facultyId: deptA,
       programId: 'prog-btech-cse',
       academicTermId: 'term-1',
       subjectId: 'subj-physics',
@@ -90,18 +99,18 @@ describe('University-Specific Smart Search & Recently Viewed Resources', () => {
     };
 
     const resB: Resource = {
-      _id: 'res-test-uni-b',
-      title: 'GTU Mechanical Thermodynamics',
-      universityId: uniB,
-      facultyId: 'fac-mech',
-      programId: 'prog-btech-mech',
+      _id: 'res-test-dept-b',
+      title: 'BCA Database Management Question Paper',
+      departmentId: deptB,
+      facultyId: deptB,
+      programId: 'prog-bca',
       academicTermId: 'term-2',
-      subjectId: 'subj-thermo',
+      subjectId: 'subj-dbms',
       category: 'Previous Year Question Paper',
       contributorId: studentB,
       contributorName: 'Student B',
-      originalFilename: 'thermo.pdf',
-      storageKey: 'thermo.pdf',
+      originalFilename: 'dbms.pdf',
+      storageKey: 'dbms.pdf',
       fileExtension: 'pdf',
       mimeType: 'application/pdf',
       fileSizeBytes: 2048,
@@ -114,27 +123,20 @@ describe('University-Specific Smart Search & Recently Viewed Resources', () => {
 
     writeLocalResources([resA, resB]);
 
-    // Student A visits Uni A resource and Uni B resource
-    await recordResourceView(studentA, uniA, 'res-test-uni-a');
-    await recordResourceView(studentA, uniB, 'res-test-uni-b');
+    const deptARes = await searchResources({ departmentId: deptA, status: 'approved' });
+    expect(deptARes.resources.every((r) => (r.departmentId || r.facultyId) === deptA)).toBe(true);
 
-    // Query recently viewed in Uni A space: MUST ONLY return Uni A resource
-    const uniARecent = await getRecentlyViewedResources(studentA, uniA, 10);
-    expect(uniARecent.some((r) => r._id === 'res-test-uni-a')).toBe(true);
-    expect(uniARecent.some((r) => r._id === 'res-test-uni-b')).toBe(false);
-
-    // Query recently viewed in Uni B space: MUST ONLY return Uni B resource
-    const uniBRecent = await getRecentlyViewedResources(studentA, uniB, 10);
-    expect(uniBRecent.some((r) => r._id === 'res-test-uni-b')).toBe(true);
-    expect(uniBRecent.some((r) => r._id === 'res-test-uni-a')).toBe(false);
+    const keywordRes = await searchResources({ search: 'Database', status: 'approved' });
+    expect(keywordRes.resources.some((r) => r._id === 'res-test-dept-b')).toBe(true);
+    expect(keywordRes.resources.some((r) => r._id === 'res-test-dept-a')).toBe(false);
   });
 
   it('guarantees exact navigation identity matching resource _id', async () => {
-    const res: Resource = {
+    const targetRes: Resource = {
       _id: 'res-unique-exact-target',
       title: 'Database Management Systems Lab Viva Questions',
-      universityId: uniA,
-      facultyId: 'fac-eng',
+      departmentId: deptA,
+      facultyId: deptA,
       programId: 'prog-btech-cse',
       academicTermId: 'term-4',
       subjectId: 'subj-dbms',
@@ -153,13 +155,13 @@ describe('University-Specific Smart Search & Recently Viewed Resources', () => {
       updatedAt: new Date(),
     };
 
-    writeLocalResources([res]);
-    await recordResourceView(studentA, uniA, 'res-unique-exact-target');
+    writeLocalResources([targetRes]);
 
-    const recent = await getRecentlyViewedResources(studentA, uniA, 1);
+    await recordResourceView(studentA, 'res-unique-exact-target', deptA);
+    const recent = await getRecentlyViewedResources(studentA, 5, deptA);
+
+    expect(recent.length).toBe(1);
     expect(recent[0]._id).toBe('res-unique-exact-target');
-    // Clicking card opens `/resources/${resource._id}`
-    const navigationUrl = `/resources/${recent[0]._id}`;
-    expect(navigationUrl).toBe('/resources/res-unique-exact-target');
+    expect(recent[0].title).toBe('Database Management Systems Lab Viva Questions');
   });
 });

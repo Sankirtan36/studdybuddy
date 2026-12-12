@@ -5,8 +5,7 @@ async function main() {
   try {
     const results = await seedAcademicCatalog();
     console.log('✅ Catalog seeded successfully!');
-    console.log(`- Universities: ${results.universitiesCreated}`);
-    console.log(`- Faculties/Groups: ${results.facultiesCreated}`);
+    console.log(`- Departments: ${results.departmentsCreated}`);
     console.log(`- Programs: ${results.programsCreated}`);
     console.log(`- Academic Terms: ${results.termsCreated}`);
     console.log(`- Subjects: ${results.subjectsCreated}`);

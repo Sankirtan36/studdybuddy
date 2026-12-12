@@ -1,0 +1,189 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getPrograms, getBranchesByProgram, getAllSubjects } from '../../server/repositories/catalogRepository';
+
+const programs = await getPrograms();
+const branches = (
+  await Promise.all(programs.filter((p) => p.hasBranches).map((p) => getBranchesByProgram(p.slug)))
+).flat();
+const subjects = await getAllSubjects();
+---
+
+<AdminLayout title="Academic Catalog Management | StuddyBuddy Admin" activeNav="overview">
+  <div class="space-y-6">
+    <div class="pb-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Academic Catalog Management</h1>
+        <p class="text-xs text-slate-500 mt-1">
+          Configure Main Programs, Branches/Specializations, Semesters, Subjects, and Shared Subject Mappings.
+        </p>
+      </div>
+      <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+        {programs.length} Programs · {branches.length} Branches · {subjects.length} Subjects
+      </span>
+    </div>
+
+    <div id="cat-alert" class="hidden p-3 rounded-xl text-xs font-semibold border"></div>
+
+    <!-- 3-Column Creation Forms -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Add Program -->
+      <form id="add-prog-form" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Add Main Program</h2>
+        <input name="name" required placeholder="Full Name (e.g. Master of Design)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        <div class="grid grid-cols-2 gap-2">
+          <input name="shortName" required placeholder="Short (e.g. M.Des)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          <input name="totalTerms" type="number" min="1" max="12" value="4" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <label class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+          <input type="checkbox" name="hasBranches" />
+          <span>Requires Branch / Specialization selection</span>
+        </label>
+        <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+          Add Program
+        </button>
+      </form>
+
+      <!-- Add Branch -->
+      <form id="add-branch-form" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Add Branch / Specialization</h2>
+        <select name="programId" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+          {programs.filter((p) => p.hasBranches).map((p) => (
+            <option value={p.slug}>{p.shortName || p.name}</option>
+          ))}
+        </select>
+        <input name="name" required placeholder="Branch Name (e.g. Robotics Engineering)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        <input name="shortName" placeholder="Short Code (e.g. Robotics)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+          Add Branch
+        </button>
+      </form>
+
+      <!-- Add Subject (or Map Shared Subject) -->
+      <form id="add-subj-form" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Add / Share Subject</h2>
+        <input name="name" required placeholder="Subject Name (e.g. Cloud Computing)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        <div class="grid grid-cols-2 gap-2">
+          <select name="programId" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+            {programs.map((p) => (
+              <option value={p.slug}>{p.shortName || p.name}</option>
+            ))}
+          </select>
+          <input name="termNumber" type="number" min="1" max="12" value="1" placeholder="Semester #" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <input name="branchId" placeholder="Branch slug (optional, e.g. cse)" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+          Save Subject Mapping
+        </button>
+      </form>
+    </div>
+
+    <!-- Programs Table -->
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 font-bold text-xs uppercase tracking-wider text-slate-500">
+        Configured Programs
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
+            <tr>
+              <th class="p-3">Program</th>
+              <th class="p-3">Slug</th>
+              <th class="p-3">Branches</th>
+              <th class="p-3">Terms</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            {programs.map((p) => (
+              <tr>
+                <td class="p-3 font-semibold text-slate-900 dark:text-white">{p.name}</td>
+                <td class="p-3 font-mono text-slate-500">{p.slug}</td>
+                <td class="p-3">{p.hasBranches ? 'Yes' : 'Direct to Semesters'}</td>
+                <td class="p-3">{p.totalTerms} {p.structureType}s</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  const alertBox = document.getElementById('cat-alert') as HTMLDivElement;
+  function showCatAlert(msg: string, ok: boolean) {
+    if (!alertBox) return;
+    alertBox.textContent = msg;
+    alertBox.className = ok
+      ? 'p-3 rounded-xl text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200'
+      : 'p-3 rounded-xl text-xs font-semibold border bg-rose-50 text-rose-700 border-rose-200';
+  }
+
+  async function postCatalog(payload: any) {
+    const res = await fetch('/api/admin/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    return data;
+  }
+
+  document.getElementById('add-prog-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    try {
+      await postCatalog({
+        action: 'create_program',
+        name: fd.get('name'),
+        shortName: fd.get('shortName'),
+        totalTerms: Number(fd.get('totalTerms')),
+        hasBranches: fd.get('hasBranches') === 'on',
+      });
+      showCatAlert('Program added! Reloading...', true);
+      setTimeout(() => location.reload(), 700);
+    } catch (err: any) {
+      showCatAlert(err.message, false);
+    }
+  });
+
+  document.getElementById('add-branch-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    try {
+      await postCatalog({
+        action: 'create_branch',
+        programId: fd.get('programId'),
+        name: fd.get('name'),
+        shortName: fd.get('shortName'),
+      });
+      showCatAlert('Branch added! Reloading...', true);
+      setTimeout(() => location.reload(), 700);
+    } catch (err: any) {
+      showCatAlert(err.message, false);
+    }
+  });
+
+  document.getElementById('add-subj-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    try {
+      await postCatalog({
+        action: 'create_subject',
+        name: fd.get('name'),
+        offerings: [
+          {
+            programId: fd.get('programId'),
+            branchId: fd.get('branchId')?.toString().trim() || undefined,
+            termNumber: Number(fd.get('termNumber')) || 1,
+          },
+        ],
+      });
+      showCatAlert('Subject mapping saved! Reloading...', true);
+      setTimeout(() => location.reload(), 700);
+    } catch (err: any) {
+      showCatAlert(err.message, false);
+    }
+  });
+</script>

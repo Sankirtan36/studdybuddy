@@ -71,9 +71,9 @@ const id = resource._id?.toString() || '';
           <span>Exam: {resource.examYear} {resource.examSession ? `(${resource.examSession})` : ''}</span>
         </span>
       )}
-      {resource.universityId && (
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium">
-          {resource.universityId.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+      {resource.programId && (
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium uppercase">
+          {resource.programId.replace(/^prog-/, '').replace(/-/g, ' ')}{resource.branchId ? ` · ${resource.branchId}` : ''}
         </span>
       )}
       {resource.subjectId && (

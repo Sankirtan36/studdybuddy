@@ -1,17 +1,18 @@
 import type { APIRoute } from 'astro';
-import { getDb } from '../../../server/db/mongo';
+import { createCommunityThread } from '../../../server/repositories/communityRepository';
 import type { CommunityThread } from '../../../types';
 
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const body = await request.json();
-    const title = body.title?.toString().trim();
     const content = body.content?.toString().trim();
+    const rawTitle = body.title?.toString().trim();
+    const title = rawTitle || (content ? content.split('\n')[0].slice(0, 80) : '');
     const authorName = body.authorName?.toString().trim() || 'Anonymous Student';
     const isGuest = !locals.user;
 
-    if (!title || !content) {
-      return new Response(JSON.stringify({ error: 'Title and content are required.' }), {
+    if (!content) {
+      return new Response(JSON.stringify({ error: 'Message content is required.' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -31,7 +32,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       });
     }
 
-    const universityId = body.universityId?.toString().trim() || locals.user?.universityId || 'parul-university';
+    const departmentId = body.departmentId?.toString().trim() || locals.user?.departmentId || undefined;
     const now = new Date();
 
     // Guest Chat 8-hour expiry rule
@@ -46,20 +47,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
       authorId: locals.user?.id || undefined,
       authorName: locals.user?.displayName || authorName,
       isGuest,
-      universityId,
+      departmentId,
       expiresAt,
       replyCount: 0,
       createdAt: now,
       updatedAt: now,
     };
 
-    const db = await getDb();
-    const insertRes = await db.collection('communityThreads').insertOne(newThread as any);
+    const saved = await createCommunityThread(newThread);
 
     return new Response(
       JSON.stringify({
         ok: true,
-        threadId: insertRes.insertedId.toString(),
+        threadId: saved._id?.toString(),
         isGuest,
         expiresAt: expiresAt?.toISOString() || null,
       }),

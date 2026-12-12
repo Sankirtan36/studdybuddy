@@ -4,25 +4,34 @@ import Header from '../../components/layout/Header.astro';
 import Footer from '../../components/layout/Footer.astro';
 import ResourceCard from '../../components/resources/ResourceCard.astro';
 import { searchResources } from '../../server/repositories/resourceRepository';
+import { getPrograms, getBranchesByProgram } from '../../server/repositories/catalogRepository';
 import type { ResourceCategory, SupportedFileExtension } from '../../types';
 
 // Read query params
 const search = Astro.url.searchParams.get('search') || '';
+const programId = Astro.url.searchParams.get('program') || Astro.url.searchParams.get('programId') || undefined;
+const branchId = Astro.url.searchParams.get('branch') || undefined;
+const academicTermId = Astro.url.searchParams.get('semester') || undefined;
 const category = (Astro.url.searchParams.get('category') as ResourceCategory) || undefined;
 const fileExt = (Astro.url.searchParams.get('fileExtension') as SupportedFileExtension) || undefined;
-const programId = Astro.url.searchParams.get('programId') || undefined;
 const sortBy = (Astro.url.searchParams.get('sortBy') as 'newest' | 'downloads' | 'views') || 'newest';
 const page = parseInt(Astro.url.searchParams.get('page') || '1', 10);
 
-const results = await searchResources({
-  search,
-  category,
-  fileExtension: fileExt,
-  programId,
-  sortBy,
-  page,
-  limit: 12,
-});
+const [results, programs, branches] = await Promise.all([
+  searchResources({
+    search,
+    programId,
+    branchId,
+    academicTermId,
+    category,
+    fileExtension: fileExt,
+    sortBy,
+    page,
+    limit: 12,
+  }),
+  getPrograms(),
+  programId ? getBranchesByProgram(programId) : Promise.resolve([]),
+]);
 
 const categories = [
   'Previous Year Question Paper',
@@ -98,6 +107,9 @@ function buildFilterUrl(newParams: Record<string, string | undefined>) {
         <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Keywords Search</h2>
           <form action="/resources" method="GET" class="space-y-2">
+            {programId && <input type="hidden" name="program" value={programId} />}
+            {branchId && <input type="hidden" name="branch" value={branchId} />}
+            {academicTermId && <input type="hidden" name="semester" value={academicTermId} />}
             {category && <input type="hidden" name="category" value={category} />}
             {fileExt && <input type="hidden" name="fileExtension" value={fileExt} />}
             {programId && <input type="hidden" name="programId" value={programId} />}
@@ -119,6 +131,46 @@ function buildFilterUrl(newParams: Record<string, string | undefined>) {
               Filter Keywords
             </button>
           </form>
+        </div>
+
+        <!-- Program & Branch Filter -->
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Program / Degree</h2>
+            {programId && (
+              <a href={buildFilterUrl({ program: undefined, branch: undefined, programId: undefined })} class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">
+                Clear
+              </a>
+            )}
+          </div>
+          <select
+            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            onchange="location.href = this.value"
+          >
+            <option value={buildFilterUrl({ program: undefined, branch: undefined, programId: undefined })} selected={!programId}>All Programs</option>
+            {programs.map((prog) => (
+              <option value={buildFilterUrl({ program: prog.slug, branch: undefined, programId: undefined })} selected={programId === prog.slug}>
+                {prog.shortName || prog.name}
+              </option>
+            ))}
+          </select>
+
+          {branches.length > 0 && (
+            <div class="pt-2 space-y-1.5">
+              <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Branch</h3>
+              <select
+                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onchange="location.href = this.value"
+              >
+                <option value={buildFilterUrl({ branch: undefined })} selected={!branchId}>All Branches</option>
+                {branches.map((br) => (
+                  <option value={buildFilterUrl({ branch: br.slug })} selected={branchId === br.slug}>
+                    {br.shortName || br.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <!-- Category Filters -->

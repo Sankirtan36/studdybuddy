@@ -14,7 +14,8 @@ import { fulfillResourceRequest } from '../../../server/repositories/requestRepo
 import { awardReputation, REPUTATION_REWARDS } from '../../../server/reputation/reputationService';
 import { createNotification } from '../../../server/notifications/notificationService';
 import { isUploadRateLimited } from '../../../server/security/rateLimiter';
-import type { Resource, ResourceCategory } from '../../../types';
+import { getProgramBySlug } from '../../../server/repositories/catalogRepository';
+import type { Resource, ResourceCategory, SharedResourceTarget } from '../../../types';
 
 export const POST: APIRoute = async ({ request, locals }) => {
   // 1. Enforce server-side authentication
@@ -71,10 +72,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const description = formData.get('description')?.toString().trim() || `Academic material for ${rawSubject}`;
-    const universityId = formData.get('universityId')?.toString().trim() || 'parul-university';
-    const facultyId = formData.get('facultyId')?.toString().trim() || 'engineering-technology';
-    const programId = formData.get('programId')?.toString().trim() || 'prog-btech-cse';
+    const rawProgramId = formData.get('programId')?.toString().trim() || 'btech';
+    const progObj = await getProgramBySlug(rawProgramId);
+    const programId = progObj?.slug || rawProgramId.replace(/^prog-/, '');
+    const rawBranchId = formData.get('branchId')?.toString().trim() || '';
+    const branchId = progObj?.hasBranches ? (rawBranchId || 'cse') : undefined;
     const academicTermId = formData.get('academicTermId')?.toString().trim() || 'term-1';
+    const sharedBranchesRaw = formData.getAll('sharedBranches').map((v) => v.toString().trim()).filter(Boolean);
+    const sharedWith: SharedResourceTarget[] | undefined =
+      sharedBranchesRaw.length > 0
+        ? sharedBranchesRaw
+            .filter((b) => b !== branchId)
+            .map((b) => ({ programId, branchId: b, academicTermId }))
+        : undefined;
     const category = (formData.get('category')?.toString().trim() as ResourceCategory) || 'Notes';
     const examYearStr = formData.get('examYear')?.toString().trim();
     const examSession = formData.get('examSession')?.toString().trim() || undefined;
@@ -138,7 +148,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     // 9. Generate safe storage key & upload file binary
-    const storageKey = generateStorageKey(universityId, subjectSlug, fileValidation.extension);
+    const storageKey = generateStorageKey(programId, subjectSlug, fileValidation.extension);
     await uploadObjectToStorage(storageKey, fileBuffer, fileValidation.mimeType || file.type);
 
     // 10. Automated Approval: Files that pass extension, magic bytes, threat scan & duplicate check are auto-approved
@@ -148,11 +158,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const newResource: Resource = {
       title,
       description,
-      universityId,
-      facultyId,
       programId,
+      branchId,
       academicTermId,
       subjectId: subjectSlug,
+      sharedWith,
       category,
       contributorId: user.id,
       contributorName: user.displayName,

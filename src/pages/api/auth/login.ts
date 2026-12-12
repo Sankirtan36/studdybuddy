@@ -45,8 +45,19 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     const user = await findUserByEmail(email);
 
     // Generic error message to prevent email enumeration
-    if (!user || !user.passwordHash) {
+    if (!user) {
       const errMsg = 'Invalid email address or password.';
+      if (isJson) {
+        return new Response(
+          JSON.stringify({ error: errMsg }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return redirect(`/login?error=${encodeURIComponent(errMsg)}&email=${encodeURIComponent(email)}`);
+    }
+
+    if (!user.passwordHash) {
+      const errMsg = 'This account uses Google Sign-In. Please click "Sign in with Google" below.';
       if (isJson) {
         return new Response(
           JSON.stringify({ error: errMsg }),

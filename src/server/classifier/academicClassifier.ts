@@ -2,7 +2,7 @@ import { INITIAL_ACADEMIC_GROUPS } from '../db/seed';
 import type { ResourceCategory } from '../../types';
 
 export interface StudentProfileContext {
-  universityId?: string;
+  departmentId?: string;
   facultyId?: string;
   programId?: string;
   currentSemester?: string;
@@ -235,7 +235,7 @@ export function classifyAcademicFile(
   return {
     confident,
     confidenceScore: Math.round(highestScore * 100) / 100,
-    suggestedUniversityId: profile?.universityId || 'parul-university',
+    suggestedUniversityId: profile?.departmentId || 'engineering-technology',
     suggestedFacultyId: matchedSubject?.facultyId || facultyId,
     suggestedProgramId: matchedSubject?.programId || programId,
     suggestedAcademicTermId: matchedSubject?.termId || termId,

@@ -10,7 +10,7 @@ const createDoubtSchema = z.object({
   codeSnippet: z.string().max(5000).optional(),
   codeLanguage: z.string().max(20).optional(),
   programId: z.string().default('btech-cse'),
-  universityId: z.string().default('parul-university'),
+  departmentId: z.string().default('engineering-technology'),
   subjectId: z.string().default('general'),
   subjectName: z.string().default('General Studies'),
   tags: z.array(z.string()).default([]),

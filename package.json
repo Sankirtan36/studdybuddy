@@ -23,6 +23,7 @@
     "firebase": "^13.0.0",
     "mongodb": "^7.7.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "tailwindcss": "^4.3.3",
     "zod": "^4.6.7"
   },
