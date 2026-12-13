@@ -195,6 +195,7 @@ export class DeletePagesCommand implements Command {
   private readonly pageIds: string[];
   private prevPages: Page[] | null = null;
   private prevSections: EditorDocument['sections'] | null = null;
+  private prevObjects: EditorDocument['objects'] | null = null;
 
   constructor(pageIds: string[]) {
     this.pageIds = [...pageIds];
@@ -204,6 +205,7 @@ export class DeletePagesCommand implements Command {
   do(doc: EditorDocument): EditorDocument {
     this.prevPages = doc.pages;
     this.prevSections = doc.sections;
+    this.prevObjects = doc.objects;
     return deletePagesByIds(doc, this.pageIds);
   }
 
@@ -213,6 +215,7 @@ export class DeletePagesCommand implements Command {
       ...doc,
       pages: this.prevPages,
       sections: this.prevSections ?? doc.sections,
+      objects: this.prevObjects ?? doc.objects,
     };
   }
 }
@@ -235,10 +238,12 @@ export class DuplicatePageCommand implements Command {
 
   undo(doc: EditorDocument): EditorDocument {
     const pages = doc.pages.filter((p) => p.id !== this.duplicateId);
+    const objects = doc.objects.filter((o) => o.pageId !== this.duplicateId);
     return {
       ...doc,
       pages,
       sections: this.prevSections ?? doc.sections,
+      objects,
     };
   }
 }

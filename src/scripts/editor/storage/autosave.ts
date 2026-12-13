@@ -23,10 +23,26 @@ interface EditorDbSchema extends DBSchema {
       savedAt: number;
     };
   };
+  fontCache: {
+    key: string;
+    value: {
+      id: string;
+      blob: Blob;
+      savedAt: number;
+    };
+  };
+  uploadedFonts: {
+    key: string;
+    value: {
+      id: string;
+      blob: Blob;
+      savedAt: number;
+    };
+  };
 }
 
 const DB_NAME = 'studdybuddy-pdf-editor';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const ACTIVE_SESSION_KEY = 'active-session';
 
 let dbPromise: Promise<IDBPDatabase<EditorDbSchema>> | null = null;
@@ -43,6 +59,12 @@ function getEditorDb(): Promise<IDBPDatabase<EditorDbSchema>> {
         }
         if (!db.objectStoreNames.contains('imageAssets')) {
           db.createObjectStore('imageAssets');
+        }
+        if (!db.objectStoreNames.contains('fontCache')) {
+          db.createObjectStore('fontCache');
+        }
+        if (!db.objectStoreNames.contains('uploadedFonts')) {
+          db.createObjectStore('uploadedFonts');
         }
       },
     });
@@ -101,6 +123,50 @@ export async function loadImageAssetBlobs(assetIds: string[]): Promise<Map<strin
   const result = new Map<string, ArrayBuffer>();
   for (const id of assetIds) {
     const entry = await db.get('imageAssets', id);
+    if (entry?.blob) {
+      result.set(id, await entry.blob.arrayBuffer());
+    }
+  }
+  return result;
+}
+
+export async function getCachedFontBlob(key: string): Promise<ArrayBuffer | undefined> {
+  try {
+    const db = await getEditorDb();
+    const entry = await db.get('fontCache', key);
+    return entry?.blob ? await entry.blob.arrayBuffer() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function putCachedFontBlob(key: string, bytes: ArrayBuffer): Promise<void> {
+  try {
+    const db = await getEditorDb();
+    await db.put(
+      'fontCache',
+      { id: key, blob: new Blob([bytes]), savedAt: Date.now() },
+      key
+    );
+  } catch {
+    // ignore IDB write error
+  }
+}
+
+export async function saveUploadedFontBlob(id: string, bytes: ArrayBuffer): Promise<void> {
+  const db = await getEditorDb();
+  await db.put(
+    'uploadedFonts',
+    { id, blob: new Blob([bytes]), savedAt: Date.now() },
+    id
+  );
+}
+
+export async function loadUploadedFontBlobs(ids: string[]): Promise<Map<string, ArrayBuffer>> {
+  const db = await getEditorDb();
+  const result = new Map<string, ArrayBuffer>();
+  for (const id of ids) {
+    const entry = await db.get('uploadedFonts', id);
     if (entry?.blob) {
       result.set(id, await entry.blob.arrayBuffer());
     }

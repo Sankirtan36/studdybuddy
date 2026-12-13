@@ -24,8 +24,11 @@ import {
   getSavedEditorSession,
   loadImageAssetBlobs,
   loadSourceBlobs,
+  loadUploadedFontBlobs,
 } from './storage/autosave';
 import { initHeaderFooterController, type HFControllerHandle } from './hfController';
+import { initObjectController } from './objectController';
+import { registerUploadedFontInBrowser } from './fonts/fontManager';
 
 function getById<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -42,6 +45,12 @@ export async function initPdfEditor(): Promise<void> {
   const openBtn = getById<HTMLButtonElement>('editor-open-btn');
   const mergeBtn = getById<HTMLButtonElement>('editor-merge-btn');
   const exportOpenBtn = getById<HTMLButtonElement>('editor-export-open-btn');
+  const fullscreenBtn = getById<HTMLButtonElement>('editor-fullscreen-btn');
+  const fullscreenIcon = getById<HTMLElement>('editor-fullscreen-icon');
+  const fullscreenLabel = getById<HTMLElement>('editor-fullscreen-label');
+  const ribbonCollapseBtn = getById<HTMLButtonElement>('editor-ribbon-collapse-btn');
+  const ribbonWrap = getById<HTMLElement>('editor-ribbon-wrap');
+  const workspaceRoot = getById<HTMLElement>('editor-workspace-root');
   const splitOpenBtn = getById<HTMLButtonElement>('editor-split-open-btn');
   const discardBtn = getById<HTMLButtonElement>('editor-discard-btn');
 
@@ -106,6 +115,7 @@ export async function initPdfEditor(): Promise<void> {
   const sourceProxies = new Map<string, PDFDocumentProxy>();
   const imageBuffers = new Map<string, ArrayBuffer>();
   const imageObjectUrls = new Map<string, string>();
+  const uploadedFontBuffers = new Map<string, ArrayBuffer>();
   const selectedPageIds = new Set<string>();
   let activePageId: string | null = null;
   let lastAnchorPageId: string | null = null;
@@ -289,6 +299,17 @@ export async function initPdfEditor(): Promise<void> {
     showToast,
   });
 
+  const objectController = initObjectController({
+    stack,
+    viewer,
+    getActivePageId: () => activePageId,
+    imageBuffers,
+    imageObjectUrls,
+    uploadedFontBuffers,
+    showToast,
+    switchRibbonTab: (tabName) => hfController?.switchRibbonTab(tabName),
+  });
+
   const thumbnails = new ThumbnailSidebar(thumbListEl, {
     onSelect: (pageId, event) => handlePageSelection(pageId, event, true),
     onReorder: (fromIndices, toIndex) => {
@@ -325,6 +346,7 @@ export async function initPdfEditor(): Promise<void> {
     viewer.setSelectedPages(selectedPageIds, activePageId);
     thumbnails.setDocument(doc, selectedPageIds, activePageId);
     hfController?.syncFromDocument(doc);
+    objectController.syncFromDocument(doc);
     updateStatusBar(doc);
 
     if (hasLoadedDocument) {
@@ -660,7 +682,8 @@ export async function initPdfEditor(): Promise<void> {
           pageRange,
           compress,
         },
-        imageBuffers
+        imageBuffers,
+        uploadedFontBuffers
       );
       downloadPdfBytes(bytes, filename);
       exportModalEl?.classList.add('hidden');
@@ -739,6 +762,19 @@ export async function initPdfEditor(): Promise<void> {
           }
         }
 
+        uploadedFontBuffers.clear();
+        const fontIds = Object.keys(existingSession.doc.uploadedFonts ?? {});
+        if (fontIds.length > 0) {
+          const restoredFonts = await loadUploadedFontBlobs(fontIds);
+          for (const [id, buf] of restoredFonts.entries()) {
+            uploadedFontBuffers.set(id, buf);
+            const meta = existingSession.doc.uploadedFonts[id];
+            if (meta) {
+              await registerUploadedFontInBrowser(meta, buf);
+            }
+          }
+        }
+
         hasLoadedDocument = true;
         selectedPageIds.clear();
         if (existingSession.doc.pages[0]) {
@@ -789,6 +825,50 @@ export async function initPdfEditor(): Promise<void> {
     } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
       e.preventDefault();
       stack.redo();
+    }
+  });
+
+  let isFullscreen = false;
+  function setEditorFullscreen(next: boolean): void {
+    isFullscreen = next;
+    if (workspaceRoot) {
+      workspaceRoot.classList.toggle('fixed', next);
+      workspaceRoot.classList.toggle('inset-0', next);
+      workspaceRoot.classList.toggle('z-[70]', next);
+      workspaceRoot.classList.toggle('h-screen', next);
+      workspaceRoot.classList.toggle('w-screen', next);
+      workspaceRoot.classList.toggle('rounded-none', next);
+      workspaceRoot.classList.toggle('h-[calc(100vh-110px)]', !next);
+      workspaceRoot.classList.toggle('min-h-[680px]', !next);
+      workspaceRoot.classList.toggle('rounded-xl', !next);
+    }
+    if (fullscreenBtn) {
+      fullscreenBtn.setAttribute('aria-pressed', String(next));
+      fullscreenBtn.title = next ? 'Minimize (Esc)' : 'Fullscreen';
+    }
+    if (fullscreenIcon) fullscreenIcon.textContent = next ? '🗗' : '⛶';
+    if (fullscreenLabel) fullscreenLabel.textContent = next ? 'Minimize' : 'Fullscreen';
+    if (stack.getDocument().pages.length > 0 && hasLoadedDocument) {
+      viewer.fitToWidth();
+      updateStatusBar(stack.getDocument());
+    }
+  }
+
+  fullscreenBtn?.addEventListener('click', () => {
+    setEditorFullscreen(!isFullscreen);
+  });
+
+  ribbonCollapseBtn?.addEventListener('click', () => {
+    if (!ribbonWrap) return;
+    const collapsed = ribbonWrap.classList.toggle('hidden');
+    ribbonCollapseBtn.setAttribute('aria-expanded', String(!collapsed));
+    ribbonCollapseBtn.textContent = collapsed ? '▾' : '▴';
+    ribbonCollapseBtn.title = collapsed ? 'Expand Ribbon' : 'Collapse Ribbon';
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isFullscreen && !hfController?.isEditing()) {
+      setEditorFullscreen(false);
     }
   });
 

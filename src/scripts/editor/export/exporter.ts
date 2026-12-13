@@ -3,67 +3,113 @@ import {
   type ExportOptions,
   type ExportResult,
 } from './exportCore';
-import type { EditorDocument, HFContent } from '../model/types';
+import type { EditorDocument, HFContent, RichParagraph } from '../model/types';
 import type { ExportWorkerRequest, ExportWorkerResponse } from '../workers/exportWorker';
+import { loadFontBytes } from '../fonts/fontManager';
+import { detectScriptFallbackFont } from '../fonts/wordFontMap';
+import { getCachedFontBlob, putCachedFontBlob } from '../storage/autosave';
 
-const FONT_FILE_MAP: Record<string, string[]> = {
-  Inter: ['Inter-Regular.ttf'],
-  'Noto Serif': ['NotoSerif-Regular.ttf'],
-  'Liberation Serif': ['NotoSerif-Regular.ttf'],
-  'JetBrains Mono': ['JetBrainsMono-Regular.ttf', 'JetBrainsMono-Bold.ttf'],
-};
+interface FontSpec {
+  family: string;
+  bold: boolean;
+  italic: boolean;
+}
 
-const fontBufferCache = new Map<string, ArrayBuffer>();
-
-function collectUsedFontFamilies(doc: EditorDocument): Set<string> {
-  const used = new Set<string>();
-  const scanContent = (c?: HFContent) => {
+function collectUsedFontSpecs(doc: EditorDocument): FontSpec[] {
+  const specs = new Map<string, FontSpec>();
+  const add = (family: string, bold = false, italic = false) => {
+    const k = `${family}:${bold ? '1' : '0'}:${italic ? '1' : '0'}`;
+    if (!specs.has(k)) specs.set(k, { family, bold, italic });
+  };
+  const scanTextFallback = (text: string, bold: boolean, italic: boolean) => {
+    for (const ch of Array.from(text)) {
+      const fb = detectScriptFallbackFont(ch);
+      if (fb) add(fb, bold, italic);
+    }
+  };
+  const scanParagraphs = (paras: RichParagraph[]) => {
+    for (const p of paras) {
+      for (const r of p.runs) {
+        add(r.fontFamily, r.bold, r.italic);
+        scanTextFallback(r.text, r.bold, r.italic);
+      }
+    }
+  };
+  const scanHFContent = (c?: HFContent) => {
     if (!c) return;
     for (const zone of [c.left, c.center, c.right]) {
       for (const b of zone) {
         if (b.type === 'text') {
-          for (const r of b.runs) used.add(r.fontFamily);
+          for (const r of b.runs) {
+            add(r.fontFamily, r.bold, r.italic);
+            scanTextFallback(r.text, r.bold, r.italic);
+          }
         } else if (b.type === 'field' && b.style?.fontFamily) {
-          used.add(b.style.fontFamily);
+          add(b.style.fontFamily, Boolean(b.style.bold), Boolean(b.style.italic));
         }
       }
     }
   };
+
   for (const sec of doc.sections) {
     for (const hf of [sec.header, sec.footer]) {
-      scanContent(hf.content.default);
-      scanContent(hf.content.first);
-      scanContent(hf.content.odd);
-      scanContent(hf.content.even);
+      scanHFContent(hf.content.default);
+      scanHFContent(hf.content.first);
+      scanHFContent(hf.content.odd);
+      scanHFContent(hf.content.even);
     }
   }
-  return used;
-}
 
-async function loadNeededFontBuffers(doc: EditorDocument): Promise<Record<string, ArrayBuffer>> {
-  const used = collectUsedFontFamilies(doc);
-  const out: Record<string, ArrayBuffer> = {};
-  for (const family of used) {
-    const files = FONT_FILE_MAP[family];
-    if (!files) continue;
-    for (const fileName of files) {
-      let buf = fontBufferCache.get(fileName);
-      if (!buf && typeof fetch === 'function') {
-        try {
-          const res = await fetch(`/fonts/editor/${fileName}`);
-          if (res.ok) {
-            buf = await res.arrayBuffer();
-            fontBufferCache.set(fileName, buf);
-          }
-        } catch {
-          // Handled gracefully by exportCore fallback + warning
+  for (const obj of doc.objects) {
+    if (obj.type === 'textbox') {
+      scanParagraphs(obj.paragraphs);
+    } else if (obj.type === 'table') {
+      for (const row of obj.rows) {
+        for (const cell of row.cells) {
+          scanParagraphs(cell.paragraphs);
         }
       }
-      if (buf) {
-        out[fileName] = buf;
-      }
     }
   }
+
+  return Array.from(specs.values());
+}
+
+async function loadNeededFontBuffers(
+  doc: EditorDocument,
+  uploadedFontBuffers: Map<string, ArrayBuffer>
+): Promise<Record<string, ArrayBuffer>> {
+  const specs = collectUsedFontSpecs(doc);
+  const out: Record<string, ArrayBuffer> = {};
+
+  for (const [id, buf] of uploadedFontBuffers.entries()) {
+    const meta = doc.uploadedFonts?.[id];
+    if (meta) {
+      out[`uploaded:${meta.family}`] = buf;
+    }
+  }
+
+  for (const spec of specs) {
+    if (
+      spec.family === 'Helvetica' ||
+      spec.family === 'Times-Roman' ||
+      spec.family === 'Courier' ||
+      out[`uploaded:${spec.family}`]
+    ) {
+      continue;
+    }
+    const loaded = await loadFontBytes(
+      spec.family,
+      spec.bold,
+      spec.italic,
+      getCachedFontBlob,
+      putCachedFontBlob
+    );
+    if (loaded) {
+      out[loaded.key] = loaded.bytes;
+    }
+  }
+
   return out;
 }
 
@@ -71,9 +117,10 @@ export async function runPdfExport(
   doc: EditorDocument,
   sourceBuffers: Map<string, ArrayBuffer>,
   options: ExportOptions = {},
-  imageBuffers: Map<string, ArrayBuffer> = new Map()
+  imageBuffers: Map<string, ArrayBuffer> = new Map(),
+  uploadedFontBuffers: Map<string, ArrayBuffer> = new Map()
 ): Promise<ExportResult> {
-  const fontBuffers = await loadNeededFontBuffers(doc);
+  const fontBuffers = await loadNeededFontBuffers(doc, uploadedFontBuffers);
 
   if (typeof Worker !== 'undefined') {
     try {

@@ -1,4 +1,12 @@
-import type { EditorDocument, Page, PageRotation, Section, SourceFileMeta } from './types';
+import type {
+  EditorDocument,
+  ObjectItem,
+  Page,
+  PageRotation,
+  Section,
+  SourceFileMeta,
+  TextRunStyle,
+} from './types';
 import {
   DEFAULT_MARGINS,
   createDefaultHeaderFooterConfig,
@@ -7,9 +15,36 @@ import {
   reconcileSections,
 } from './sections';
 
-export const CURRENT_DOC_VERSION = 2;
+export const CURRENT_DOC_VERSION = 3;
 export const DEFAULT_A4_WIDTH = 595.28;
 export const DEFAULT_A4_HEIGHT = 841.89;
+
+export const DEFAULT_DOCUMENT_TEXT_STYLE: TextRunStyle = {
+  fontFamily: 'Times New Roman',
+  fontSize: 12,
+  bold: false,
+  italic: false,
+  underline: false,
+  strike: false,
+  color: '#111827',
+  subscript: false,
+  superscript: false,
+  highlightColor: null,
+};
+
+export function createObjectId(prefix = 'obj'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function cloneObjectItem(obj: ObjectItem, newPageId?: string, newId?: string): ObjectItem {
+  const cloned = JSON.parse(JSON.stringify(obj)) as ObjectItem;
+  if (newPageId) cloned.pageId = newPageId;
+  if (newId) cloned.id = newId;
+  return cloned;
+}
 
 export function createPageId(seed?: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -32,7 +67,9 @@ export function createEmptyDocument(title = 'Untitled Document.pdf'): EditorDocu
     title,
     sourceFiles: [],
     assets: {},
+    uploadedFonts: {},
     defaultMargins: { ...DEFAULT_MARGINS },
+    defaultTextStyle: { ...DEFAULT_DOCUMENT_TEXT_STYLE },
     pages: [firstPage],
     sections: [createDefaultSection(firstPage.id)],
     objects: [],
@@ -58,7 +95,9 @@ export function createDocumentFromSource(
     title: sourceMeta.name,
     sourceFiles: [sourceMeta],
     assets: {},
+    uploadedFonts: {},
     defaultMargins: { ...DEFAULT_MARGINS },
+    defaultTextStyle: { ...DEFAULT_DOCUMENT_TEXT_STYLE },
     pages,
     sections: firstPageId ? [createDefaultSection(firstPageId)] : [],
     objects: [],
@@ -127,16 +166,26 @@ export function migrateDocument(raw: Partial<EditorDocument> & { id: string; tit
         ? [createDefaultSection(firstPageId)]
         : [];
 
+  const validObjects = Array.isArray(raw.objects)
+    ? (raw.objects as ObjectItem[]).filter(
+        (o) => o && typeof o.id === 'string' && typeof o.pageId === 'string' && typeof o.type === 'string'
+      )
+    : [];
+
   return reconcileSections({
     version: CURRENT_DOC_VERSION,
     id: raw.id,
     title: raw.title,
     sourceFiles: Array.isArray(raw.sourceFiles) ? raw.sourceFiles : [],
     assets: raw.assets ?? {},
+    uploadedFonts: raw.uploadedFonts ?? {},
     defaultMargins: raw.defaultMargins ? { ...DEFAULT_MARGINS, ...raw.defaultMargins } : { ...DEFAULT_MARGINS },
+    defaultTextStyle: raw.defaultTextStyle
+      ? { ...DEFAULT_DOCUMENT_TEXT_STYLE, ...raw.defaultTextStyle }
+      : { ...DEFAULT_DOCUMENT_TEXT_STYLE },
     pages: raw.pages,
     sections: migratedSections,
-    objects: Array.isArray(raw.objects) ? raw.objects : [],
+    objects: validObjects,
   });
 }
 
@@ -166,7 +215,8 @@ export function deletePagesByIds(doc: EditorDocument, pageIds: string[]): Editor
   if (remaining.length === 0) {
     throw new Error('Cannot delete every page. At least one page must remain.');
   }
-  return syncDefaultSectionStart({ ...doc, pages: remaining });
+  const remainingObjects = doc.objects.filter((o) => !removeSet.has(o.pageId));
+  return syncDefaultSectionStart({ ...doc, pages: remaining, objects: remainingObjects });
 }
 
 export function duplicatePageById(
@@ -177,13 +227,21 @@ export function duplicatePageById(
   const idx = doc.pages.findIndex((p) => p.id === pageId);
   if (idx === -1) return doc;
   const orig = doc.pages[idx];
+  const newPageId = duplicateId ?? createPageId('dup');
   const copy: Page = {
     ...orig,
     source: orig.source.type === 'pdf' ? { ...orig.source } : { type: 'blank' },
-    id: duplicateId ?? createPageId('dup'),
+    id: newPageId,
   };
   const pages = [...doc.pages.slice(0, idx + 1), copy, ...doc.pages.slice(idx + 1)];
-  return syncDefaultSectionStart({ ...doc, pages });
+  const duplicatedObjects = doc.objects
+    .filter((o) => o.pageId === pageId)
+    .map((o) => cloneObjectItem(o, newPageId, createObjectId(o.type)));
+  return syncDefaultSectionStart({
+    ...doc,
+    pages,
+    objects: [...doc.objects, ...duplicatedObjects],
+  });
 }
 
 export function rotatePagesByIds(

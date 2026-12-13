@@ -29,6 +29,15 @@ export interface ImageAssetMeta {
   width: number;  // natural px
   height: number; // natural px
   sizeBytes: number;
+  downscaledFrom?: { width: number; height: number };
+}
+
+export interface UploadedFontMeta {
+  id: string;
+  family: string;
+  fileName: string;
+  format: 'ttf' | 'otf' | 'woff' | 'woff2';
+  sizeBytes: number;
 }
 
 export type PageSource =
@@ -49,26 +58,68 @@ export interface Page {
   rotation: PageRotation;
 }
 
-export type EditorFontFamily =
-  | 'Helvetica'
-  | 'Times-Roman'
-  | 'Courier'
-  | 'Inter'
-  | 'Liberation Serif'
-  | 'JetBrains Mono';
+export type EditorFontFamily = string;
 
 export interface TextRunStyle {
-  fontFamily: EditorFontFamily | string;
+  fontFamily: EditorFontFamily;
   fontSize: number; // pt
   bold: boolean;
   italic: boolean;
   underline: boolean;
   strike: boolean;
   color: string; // hex e.g. '#1E293B'
+  subscript?: boolean;
+  superscript?: boolean;
+  highlightColor?: string | null;
 }
 
 export interface TextRun extends TextRunStyle {
   text: string;
+}
+
+export type ParagraphAlign = 'left' | 'center' | 'right' | 'justify';
+
+export type ListBulletStyle = 'disc' | 'circle' | 'square';
+export type ListNumberStyle = 'decimal' | 'lowerAlpha' | 'lowerRoman';
+
+export interface ParagraphListConfig {
+  type: 'bullet' | 'number';
+  style: ListBulletStyle | ListNumberStyle;
+  level: number; // 0..4
+  startAt?: number;
+}
+
+export interface RichParagraph {
+  id: string;
+  runs: TextRun[];
+  align: ParagraphAlign;
+  lineSpacing: number;     // 1.0, 1.15, 1.5, 2.0
+  spaceBefore: number;     // pt
+  spaceAfter: number;      // pt
+  leftIndent: number;      // pt
+  rightIndent: number;     // pt
+  firstLineIndent: number; // pt
+  list?: ParagraphListConfig;
+}
+
+export interface MeasuredLineRun {
+  text: string;
+  style: TextRunStyle;
+  width: number;
+}
+
+export interface MeasuredLine {
+  paragraphId: string;
+  align: ParagraphAlign;
+  runs: MeasuredLineRun[];
+  listMarker?: string;
+  indentLeft: number;
+  indentRight: number;
+  lineHeight: number;
+  fontSizeMax: number;
+  spaceBefore: number;
+  spaceAfter: number;
+  isLastLineInParagraph: boolean;
 }
 
 export type HFFieldType = 'page' | 'pages' | 'sectionPages' | 'date';
@@ -113,15 +164,15 @@ export interface NumberingConfig {
   position: 'header' | 'footer';
   align: HFZoneName;
   format: NumberingFormat;
-  startAt: number;              // number shown on the first page of this section
-  continueFromPrevious: boolean; // if true, ignore startAt and continue the previous section
+  startAt: number;
+  continueFromPrevious: boolean;
   hideOnFirstPage: boolean;
-  textTemplate: string;         // default "{page}", e.g. "Page {page} of {sectionPages}"
+  textTemplate: string;
 }
 
 export interface Section {
   id: string;
-  startPageId: string; // first page of the section; section runs until the next section's start
+  startPageId: string;
   pageSize?: PageSizePreset;
   orientation?: PageOrientation;
   margins?: PageMargins;
@@ -130,19 +181,134 @@ export interface Section {
   numbering: NumberingConfig;
 }
 
-export interface ObjectItem {
+export interface BaseObjectItem {
   id: string;
   pageId: string;
-  type: string;
+  x: number;        // pt from visual left
+  y: number;        // pt from visual top
+  width: number;    // pt
+  height: number;   // pt
+  rotation: number; // degrees clockwise
+  zIndex: number;
 }
 
+export interface TextBoxStyle {
+  fillColor?: string | null;
+  borderColor?: string | null;
+  borderWidth?: number;
+}
+
+export interface TextBoxObject extends BaseObjectItem {
+  type: 'textbox';
+  paragraphs: RichParagraph[];
+  committedLines?: MeasuredLine[];
+  style?: TextBoxStyle;
+  autoHeight: boolean;
+}
+
+export interface CropRect {
+  x: number;      // normalized 0..1
+  y: number;      // normalized 0..1
+  width: number;  // normalized 0..1
+  height: number; // normalized 0..1
+}
+
+export interface ImageObject extends BaseObjectItem {
+  type: 'image';
+  assetId: string;
+  aspectLocked: boolean;
+  crop?: CropRect;
+  opacity?: number;
+}
+
+export type ShapeKind =
+  | 'rectangle'
+  | 'roundedRect'
+  | 'ellipse'
+  | 'triangle'
+  | 'diamond'
+  | 'rightArrow';
+
+export type DashStyle = 'solid' | 'dashed' | 'dotted';
+
+export interface ShapeObject extends BaseObjectItem {
+  type: 'shape';
+  shapeKind: ShapeKind;
+  fillColor: string | null;
+  strokeColor: string;
+  strokeWidth: number;
+  dashStyle: DashStyle;
+  opacity?: number;
+}
+
+export interface LineObject extends BaseObjectItem {
+  type: 'line';
+  x1: number; // pt from visual left
+  y1: number; // pt from visual top
+  x2: number; // pt from visual left
+  y2: number; // pt from visual top
+  strokeColor: string;
+  strokeWidth: number;
+  dashStyle: DashStyle;
+  startArrow: boolean;
+  endArrow: boolean;
+}
+
+export interface CellBorderSide {
+  enabled: boolean;
+  color: string;
+  width: number;
+}
+
+export interface CellBorders {
+  top: CellBorderSide;
+  right: CellBorderSide;
+  bottom: CellBorderSide;
+  left: CellBorderSide;
+}
+
+export type CellVAlign = 'top' | 'middle' | 'bottom';
+
+export interface TableCell {
+  id: string;
+  paragraphs: RichParagraph[];
+  colSpan?: number;
+  rowSpan?: number;
+  mergedInto?: string;
+  shading?: string | null;
+  vAlign?: CellVAlign;
+  borders?: CellBorders;
+}
+
+export interface TableRow {
+  id: string;
+  cells: TableCell[];
+}
+
+export interface TableObject extends BaseObjectItem {
+  type: 'table';
+  colWidths: number[];
+  rowHeights: number[];
+  rows: TableRow[];
+  boldHeaderRow?: boolean;
+}
+
+export type ObjectItem =
+  | TextBoxObject
+  | ImageObject
+  | ShapeObject
+  | LineObject
+  | TableObject;
+
 export interface EditorDocument {
-  version: number; // Phase 2 = 2; Phase 1 had no version (treated as 1)
+  version: number; // Phase 3 = 3
   id: string;
   title: string;
   sourceFiles: SourceFileMeta[];
   assets: Record<string, ImageAssetMeta>;
+  uploadedFonts: Record<string, UploadedFontMeta>;
   defaultMargins: PageMargins;
+  defaultTextStyle: TextRunStyle;
   pages: Page[];
   sections: Section[];
   objects: ObjectItem[];

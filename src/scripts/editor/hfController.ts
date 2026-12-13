@@ -50,6 +50,7 @@ export interface HFControllerHandle {
   enterEditMode: (pageId: string, kind: HFKind, zone?: HFZoneName) => void;
   exitEditMode: () => void;
   isEditing: () => boolean;
+  switchRibbonTab: (tabName: string) => void;
   syncFromDocument: (doc: EditorDocument) => void;
   updateStatusBarSection: (doc: EditorDocument) => void;
 }
@@ -766,6 +767,7 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     enterEditMode,
     exitEditMode,
     isEditing: () => editingState.active,
+    switchRibbonTab,
     syncFromDocument: (doc: EditorDocument) => {
       syncEditPanelFromDoc(doc);
       updateStatusBarSection(doc);

@@ -7,11 +7,13 @@ import {
   type HFEditViewState,
   type HFOverlayCallbacks,
 } from './headerFooterOverlay';
+import { renderPageObjectLayer, type ObjectLayerCallbacks } from './objectLayer';
 
 interface PageSlot {
   pageId: string;
   wrapper: HTMLDivElement;
   canvas: HTMLCanvasElement;
+  objectLayer: HTMLDivElement;
   hfOverlay: HTMLDivElement;
   badge: HTMLSpanElement;
   renderedKey: string | null;
@@ -44,6 +46,8 @@ export class PdfViewer {
   private renderGeneration = 0;
   private hfEditState: HFEditViewState | null = null;
   private suppressScrollSyncUntil = 0;
+  private objectLayerCallbacks: ObjectLayerCallbacks | null = null;
+  private lastPageStructureKey = '';
 
   constructor(
     viewportEl: HTMLElement,
@@ -134,12 +138,79 @@ export class PdfViewer {
 
   setDocument(doc: EditorDocument): void {
     this.doc = doc;
+    const nextKey = doc.pages
+      .map((p) => `${p.id}:${p.width}:${p.height}:${p.rotation}`)
+      .join('|');
+    if (nextKey === this.lastPageStructureKey && this.slots.size === doc.pages.length) {
+      this.refreshObjectLayers();
+      this.refreshHeaderFooterOverlays();
+      return;
+    }
+    this.lastPageStructureKey = nextKey;
     this.rebuildSlots();
   }
 
   setHFEditState(state: HFEditViewState | null): void {
     this.hfEditState = state;
     this.refreshHeaderFooterOverlays();
+  }
+
+  setObjectLayerCallbacks(cb: ObjectLayerCallbacks): void {
+    this.objectLayerCallbacks = cb;
+    this.refreshObjectLayers();
+  }
+
+  refreshObjectLayers(): void {
+    if (!this.doc || !this.objectLayerCallbacks) return;
+    for (const page of this.doc.pages) {
+      const slot = this.slots.get(page.id);
+      if (!slot) continue;
+      renderPageObjectLayer(slot.objectLayer, page, this.scale, this.objectLayerCallbacks);
+    }
+  }
+
+  focusTextBoxEditor(objectId: string): void {
+    const el = this.containerEl.querySelector<HTMLElement>(`[data-textbox-editor="${objectId}"]`);
+    if (el) {
+      el.focus();
+    }
+  }
+
+  focusTableCell(tableId: string, rowIdx: number, colIdx: number): void {
+    const wrapper = this.containerEl.querySelector<HTMLElement>(`[data-object-id="${tableId}"]`);
+    const rows = wrapper?.querySelectorAll('tr');
+    const cell = rows?.[rowIdx]?.querySelectorAll('td')?.[colIdx]?.querySelector<HTMLElement>('[contenteditable]');
+    cell?.focus();
+  }
+
+  getPageSlotRects(): Array<{
+    pageId: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    scale: number;
+  }> {
+    const out: Array<{
+      pageId: string;
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+      scale: number;
+    }> = [];
+    for (const [pageId, slot] of this.slots.entries()) {
+      const r = slot.wrapper.getBoundingClientRect();
+      out.push({
+        pageId,
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+        scale: this.scale,
+      });
+    }
+    return out;
   }
 
   refreshHeaderFooterOverlays(): void {
@@ -228,13 +299,17 @@ export class PdfViewer {
       canvas.className = 'block w-full h-full rounded-sm';
       wrapper.appendChild(canvas);
 
+      const objectLayer = document.createElement('div');
+      objectLayer.className = 'absolute inset-0 pointer-events-auto z-10';
+      wrapper.appendChild(objectLayer);
+
       const hfOverlay = document.createElement('div');
-      hfOverlay.className = 'absolute inset-0 pointer-events-none';
+      hfOverlay.className = 'absolute inset-0 pointer-events-none z-20';
       wrapper.appendChild(hfOverlay);
 
       const badge = document.createElement('span');
       badge.className =
-        'absolute bottom-2 right-2 px-2 py-0.5 rounded bg-[#171923]/75 text-white text-[10px] font-medium pointer-events-none select-none';
+        'absolute bottom-2 right-2 px-2 py-0.5 rounded bg-[#171923]/75 text-white text-[10px] font-medium pointer-events-none select-none z-30';
       badge.textContent = page.source.type === 'blank' ? `Page ${idx + 1} · Blank` : `Page ${idx + 1}`;
       wrapper.appendChild(badge);
 
@@ -247,6 +322,7 @@ export class PdfViewer {
         pageId: page.id,
         wrapper,
         canvas,
+        objectLayer,
         hfOverlay,
         badge,
         renderedKey: null,
@@ -256,6 +332,7 @@ export class PdfViewer {
       this.observer?.observe(wrapper);
     });
 
+    this.refreshObjectLayers();
     this.refreshHeaderFooterOverlays();
 
     // Seed initial visible pages immediately

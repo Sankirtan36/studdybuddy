@@ -27,8 +27,9 @@ import {
   computeHeaderFooterLayout,
   expandFieldValue,
   type FieldExpansionContext,
-  type HFKind,
 } from '../model/headerFooter';
+import { getSelfHostedFontFiles, resolveFontFamilyName } from '../fonts/wordFontMap';
+import { exportPageObjects } from './exportObjects';
 
 export interface ExportOptions {
   selectedPageIds?: string[];
@@ -251,19 +252,33 @@ function createFontRegistry(
         return font;
       }
 
-      // Bundled OFL fonts via fontkit
-      const bufferKey =
-        family === 'JetBrains Mono'
-          ? bold
-            ? 'JetBrainsMono-Bold.ttf'
-            : 'JetBrainsMono-Regular.ttf'
-          : family === 'Inter'
-            ? 'Inter-Regular.ttf'
-            : family === 'Noto Serif' || family === 'Liberation Serif'
-              ? 'NotoSerif-Regular.ttf'
-              : '';
+      // Resolve Word-compatible / Google / Uploaded / Self-hosted fonts via fontkit
+      const { actualFamily } = resolveFontFamilyName(family);
+      const selfFiles = getSelfHostedFontFiles(actualFamily);
+      const variantTag = bold ? '700' : italic ? '400i' : '400';
 
-      const buf = bufferKey && fontBuffers ? fontBuffers[bufferKey] : undefined;
+      const candidateKeys: string[] = [];
+      if (selfFiles) {
+        if (bold && selfFiles.bold) candidateKeys.push(selfFiles.bold);
+        if (italic && selfFiles.italic) candidateKeys.push(selfFiles.italic);
+        candidateKeys.push(selfFiles.regular);
+      }
+      candidateKeys.push(
+        `uploaded:${family}`,
+        `uploaded:${actualFamily}`,
+        `${actualFamily}:${variantTag}`,
+        `${actualFamily}:400`
+      );
+
+      let buf: ArrayBuffer | undefined;
+      if (fontBuffers) {
+        for (const ck of candidateKeys) {
+          if (fontBuffers[ck]) {
+            buf = fontBuffers[ck];
+            break;
+          }
+        }
+      }
       if (buf) {
         try {
           const embedded = await pdfDoc.embedFont(buf, { subset: true });
@@ -544,6 +559,47 @@ export async function exportDocumentToPdfWithMeta(
       const [copiedPage] = await outPdf.copyPages(srcDoc, [pageIndex]);
       copiedPage.setRotation(degrees(page.rotation));
       outPage = outPdf.addPage(copiedPage);
+    }
+
+    // Draw Phase 3 page objects in z-order before stamping virtual header/footer
+    const pageObjects = exportDoc.objects.filter((o) => o.pageId === page.id);
+    if (pageObjects.length > 0) {
+      await exportPageObjects(pageObjects, {
+        pdfDoc: outPdf,
+        pdfPage: outPage,
+        page,
+        getFont: (fam, b, it) => fonts.getFont(fam, b, it),
+        getImage: async (assetId) => {
+          const cached = imageCache.get(assetId);
+          if (cached) return cached;
+          const buf = options.imageBuffers?.[assetId];
+          if (!buf) {
+            warnings.push(`Image asset "${assetId}" bytes were missing during export.`);
+            return null;
+          }
+          try {
+            const bytes = new Uint8Array(buf);
+            const isPng =
+              bytes.length >= 4 &&
+              bytes[0] === 0x89 &&
+              bytes[1] === 0x50 &&
+              bytes[2] === 0x4e &&
+              bytes[3] === 0x47;
+            const embedded = isPng ? await outPdf.embedPng(buf) : await outPdf.embedJpg(buf);
+            imageCache.set(assetId, embedded);
+            return embedded;
+          } catch {
+            warnings.push(`Could not embed image "${assetId}".`);
+            return null;
+          }
+        },
+        assets: exportDoc.assets ?? {},
+        visualToPdf: visualToPdfCoords,
+        hexToRgb,
+        warn: (msg) => {
+          if (!warnings.includes(msg)) warnings.push(msg);
+        },
+      });
     }
 
     // Stamp virtual Header & Footer + Page Numbering

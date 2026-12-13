@@ -1,7 +1,7 @@
 <!-- Unified Browser PDF Editor Workspace (lazy-initialized when PDF Editor tab is active) -->
-<div class="flex flex-col h-[78vh] min-h-[560px] rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] text-[#373B46] dark:text-[#E5E7EB] overflow-hidden">
-  <!-- Top Bar: Filename, Undo/Redo, Export -->
-  <div class="shrink-0 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#1C202B] px-3 sm:px-4 h-12 flex items-center justify-between gap-3">
+<div id="editor-workspace-root" class="flex flex-col h-[calc(100vh-110px)] min-h-[680px] rounded-xl border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] text-[#373B46] dark:text-[#E5E7EB] overflow-hidden">
+  <!-- Top Bar: Filename, Undo/Redo, Export, Fullscreen -->
+  <div class="shrink-0 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#1C202B] px-3 h-9 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
       <button
         id="editor-mobile-thumbs-btn"
@@ -25,14 +25,14 @@
       <span id="editor-autosave-status" class="hidden sm:inline text-[11px] text-[#656873] dark:text-[#A1A1AA]"></span>
     </div>
 
-    <div class="flex items-center gap-1.5 shrink-0">
+    <div class="flex items-center gap-1 shrink-0">
       <button
         id="editor-undo-btn"
         type="button"
         disabled
         aria-label="Undo"
         title="Undo (Ctrl+Z)"
-        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium disabled:opacity-40 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+        class="h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium disabled:opacity-40 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
       >
         ↶ <span class="hidden sm:inline">Undo</span>
       </button>
@@ -42,7 +42,7 @@
         disabled
         aria-label="Redo"
         title="Redo (Ctrl+Y)"
-        class="h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium disabled:opacity-40 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+        class="h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium disabled:opacity-40 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
       >
         ↷ <span class="hidden sm:inline">Redo</span>
       </button>
@@ -51,26 +51,49 @@
         id="editor-export-open-btn"
         type="button"
         title="Export finished PDF"
-        class="h-8 px-3 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+        class="h-7 px-2.5 rounded-md bg-[#4F46E5] hover:bg-[#4338ca] text-white text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
       >
         Export PDF
+      </button>
+
+      <button
+        id="editor-ribbon-collapse-btn"
+        type="button"
+        aria-label="Toggle ribbon"
+        aria-expanded="true"
+        title="Collapse/Expand Ribbon"
+        class="h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+      >
+        ▴
+      </button>
+
+      <button
+        id="editor-fullscreen-btn"
+        type="button"
+        aria-label="Toggle fullscreen"
+        aria-pressed="false"
+        title="Fullscreen"
+        class="h-7 px-2 rounded-md border border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs font-medium hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer inline-flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+      >
+        <span id="editor-fullscreen-icon" aria-hidden="true">⛶</span>
+        <span id="editor-fullscreen-label" class="hidden sm:inline">Fullscreen</span>
       </button>
     </div>
   </div>
 
-  <!-- Word-Inspired Ribbon (Pages, Insert, Layout + Contextual Header & Footer) -->
-  <div class="shrink-0 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs">
+  <!-- Word-Inspired Ribbon (Home, Insert, Layout, Pages + Contextual Tabs) -->
+  <div id="editor-ribbon-wrap" class="shrink-0 border-b border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] text-xs">
     <!-- Ribbon Tab Strip -->
-    <div class="px-3 sm:px-4 pt-1.5 flex items-center justify-between gap-2 border-b border-[#E9E5DC]/70 dark:border-[#343A48]/70">
-      <div class="flex items-center gap-1" role="tablist" aria-label="Editor Ribbon">
+    <div class="px-3 pt-1 flex items-center justify-between gap-2 border-b border-[#E9E5DC]/70 dark:border-[#343A48]/70 overflow-x-auto">
+      <div class="flex items-center gap-1 shrink-0" role="tablist" aria-label="Editor Ribbon">
         <button
           type="button"
-          data-ribbon-tab="pages"
+          data-ribbon-tab="home"
           role="tab"
           aria-selected="true"
           class="editor-ribbon-tab px-3 py-1 rounded-t-md font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#F7F5EF] dark:bg-[#171923] border border-b-0 border-[#E9E5DC] dark:border-[#343A48] cursor-pointer"
         >
-          Pages
+          Home
         </button>
         <button
           type="button"
@@ -91,6 +114,15 @@
           Layout
         </button>
         <button
+          type="button"
+          data-ribbon-tab="pages"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab px-3 py-1 rounded-t-md font-medium text-[#656873] dark:text-[#A1A1AA] hover:text-[#373B46] dark:hover:text-[#E5E7EB] cursor-pointer"
+        >
+          Pages
+        </button>
+        <button
           id="editor-hf-ribbon-tab"
           type="button"
           data-ribbon-tab="hf"
@@ -100,12 +132,153 @@
         >
           Header &amp; Footer
         </button>
+        <button
+          id="editor-pic-ribbon-tab"
+          type="button"
+          data-ribbon-tab="picture"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab hidden px-3 py-1 rounded-t-md font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 border border-b-0 border-[#4F46E5]/30 cursor-pointer"
+        >
+          Picture Format
+        </button>
+        <button
+          id="editor-shape-ribbon-tab"
+          type="button"
+          data-ribbon-tab="shape"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab hidden px-3 py-1 rounded-t-md font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 border border-b-0 border-[#4F46E5]/30 cursor-pointer"
+        >
+          Shape Format
+        </button>
+        <button
+          id="editor-table-ribbon-tab"
+          type="button"
+          data-ribbon-tab="table"
+          role="tab"
+          aria-selected="false"
+          class="editor-ribbon-tab hidden px-3 py-1 rounded-t-md font-semibold text-[#4F46E5] dark:text-[#A5A0FF] bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 border border-b-0 border-[#4F46E5]/30 cursor-pointer"
+        >
+          Table Layout
+        </button>
       </div>
       <span id="editor-hf-context-badge" class="hidden text-[11px] font-medium text-[#4F46E5] dark:text-[#A5A0FF] truncate"></span>
     </div>
 
+    <!-- Tab Panel: Home (Compact Single-Row Clipboard, Font, Paragraph, Styles) -->
+    <div data-ribbon-panel="home" class="hidden sm:flex px-3 py-1 flex-nowrap overflow-x-auto items-center gap-1.5 whitespace-nowrap">
+      <!-- Clipboard -->
+      <div class="flex items-center gap-1 pr-1.5 border-r border-[#E9E5DC] dark:border-[#343A48] shrink-0" title="Clipboard">
+        <button id="home-paste-btn" type="button" title="Paste (Ctrl+V)" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Paste</button>
+        <button id="home-cut-btn" type="button" title="Cut (Ctrl+X)" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Cut</button>
+        <button id="home-copy-btn" type="button" title="Copy (Ctrl+C)" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Copy</button>
+        <button id="home-painter-btn" type="button" aria-pressed="false" title="Format Painter (Ctrl+Shift+C / Ctrl+Shift+V)" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">🖌</button>
+      </div>
+
+      <!-- Font -->
+      <div class="flex flex-nowrap items-center gap-1 pr-1.5 border-r border-[#E9E5DC] dark:border-[#343A48] shrink-0">
+        <div class="relative flex items-center">
+          <input
+            id="home-font-input"
+            type="text"
+            value="Times New Roman"
+            aria-label="Font family"
+            title="Font Family (type or pick)"
+            class="w-36 h-7 px-2 pr-6 rounded-l border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923] text-xs"
+          />
+          <button
+            id="home-font-toggle"
+            type="button"
+            aria-label="Open font picker"
+            class="h-7 px-1.5 rounded-r border border-l-0 border-[#E9E5DC] dark:border-[#343A48] bg-[#F0EEE7] dark:bg-[#2B3140] cursor-pointer"
+          >▾</button>
+          <div id="home-font-dropdown" class="hidden absolute left-0 top-8 z-50 w-72 rounded-xl border border-[#E9E5DC] dark:border-[#343A48] shadow-xl overflow-hidden"></div>
+        </div>
+
+        <input
+          id="home-font-size"
+          type="number"
+          min="6"
+          max="144"
+          value="12"
+          list="home-font-size-list"
+          aria-label="Font size"
+          title="Font Size (pt)"
+          class="w-14 h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]"
+        />
+        <datalist id="home-font-size-list">
+          <option value="8" /><option value="9" /><option value="10" /><option value="11" /><option value="12" /><option value="14" /><option value="16" /><option value="18" /><option value="20" /><option value="24" /><option value="28" /><option value="36" /><option value="48" /><option value="72" />
+        </datalist>
+
+        <button id="home-size-up-btn" type="button" title="Increase Font Size (Ctrl+Shift+>)" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">A^</button>
+        <button id="home-size-down-btn" type="button" title="Decrease Font Size (Ctrl+Shift+<)" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Av</button>
+
+        <button id="home-bold-btn" type="button" aria-pressed="false" title="Bold (Ctrl+B)" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] font-bold cursor-pointer">B</button>
+        <button id="home-italic-btn" type="button" aria-pressed="false" title="Italic (Ctrl+I)" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] italic cursor-pointer">I</button>
+        <button id="home-underline-btn" type="button" aria-pressed="false" title="Underline (Ctrl+U)" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] underline cursor-pointer">U</button>
+        <button id="home-strike-btn" type="button" aria-pressed="false" title="Strikethrough" class="h-7 w-7 rounded border border-[#E9E5DC] dark:border-[#343A48] line-through cursor-pointer">S</button>
+        <button id="home-sub-btn" type="button" aria-pressed="false" title="Subscript (Ctrl+=)" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">x₂</button>
+        <button id="home-sup-btn" type="button" aria-pressed="false" title="Superscript (Ctrl+Shift+=)" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">x²</button>
+
+        <select id="home-case-select" aria-label="Change Case" title="Change Case" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+          <option value="">Aa</option>
+          <option value="upper">UPPERCASE</option>
+          <option value="lower">lowercase</option>
+          <option value="title">Capitalize Each Word</option>
+        </select>
+
+        <label title="Text Highlight Color" class="inline-flex items-center gap-0.5 cursor-pointer">
+          <span class="px-1 text-[10px] font-semibold bg-yellow-200 text-black rounded-xs">ab</span>
+          <input id="home-highlight-input" type="color" value="#fef08a" class="w-6 h-7 p-0 border border-[#E9E5DC] dark:border-[#343A48] rounded bg-transparent cursor-pointer" />
+        </label>
+        <button id="home-highlight-clear-btn" type="button" title="No Highlight" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] text-[10px] cursor-pointer">✕HL</button>
+
+        <label title="Font Color" class="inline-flex items-center gap-0.5 cursor-pointer">
+          <span class="px-1 text-[11px] font-bold underline decoration-red-500">A</span>
+          <input id="home-color-input" type="color" value="#111827" class="w-6 h-7 p-0 border border-[#E9E5DC] dark:border-[#343A48] rounded bg-transparent cursor-pointer" />
+        </label>
+
+        <button id="home-clear-format-btn" type="button" title="Clear All Formatting" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Clear</button>
+        <button id="home-set-default-btn" type="button" title="Set current font & size as document default" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Set Default</button>
+      </div>
+
+      <!-- Paragraph -->
+      <div class="flex flex-nowrap items-center gap-1 pr-1.5 border-r border-[#E9E5DC] dark:border-[#343A48] shrink-0">
+        <button id="home-bullet-btn" type="button" title="Bullets" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">•</button>
+        <button id="home-number-btn" type="button" title="Numbering" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">1.</button>
+        <button id="home-outdent-btn" type="button" title="Decrease Indent (Shift+Tab)" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">⇤</button>
+        <button id="home-indent-btn" type="button" title="Increase Indent (Tab)" class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">⇥</button>
+        <button type="button" data-home-align="left" title="Align Left (Ctrl+L)" class="home-align-btn h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">⫷</button>
+        <button type="button" data-home-align="center" title="Center (Ctrl+E)" class="home-align-btn h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">≡</button>
+        <button type="button" data-home-align="right" title="Align Right (Ctrl+R)" class="home-align-btn h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">⫸</button>
+        <button type="button" data-home-align="justify" title="Justify (Ctrl+J)" class="home-align-btn h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">≣</button>
+        <select id="home-spacing-select" aria-label="Line spacing" title="Line Spacing" class="h-6 px-1 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+          <option value="1">1.0</option>
+          <option value="1.15" selected>1.15</option>
+          <option value="1.5">1.5</option>
+          <option value="2">2.0</option>
+        </select>
+        <button id="home-para-dialog-btn" type="button" title="Paragraph Spacing & Indentation..." class="h-6 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">¶</button>
+      </div>
+
+      <!-- Styles Gallery -->
+      <div class="flex items-center gap-1">
+        <select id="home-style-preset" aria-label="Paragraph style" title="Styles" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+          <option value="">Style...</option>
+          <option value="Normal">Normal</option>
+          <option value="Title">Title</option>
+          <option value="Heading 1">Heading 1</option>
+          <option value="Heading 2">Heading 2</option>
+          <option value="Heading 3">Heading 3</option>
+          <option value="Caption">Caption</option>
+          <option value="Code">Code</option>
+        </select>
+      </div>
+    </div>
+
     <!-- Tab Panel: Pages (File + Page Ops) -->
-    <div data-ribbon-panel="pages" class="px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+    <div data-ribbon-panel="pages" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
       <!-- File Area -->
       <div class="flex items-center gap-1.5 pr-2 border-r border-[#E9E5DC] dark:border-[#343A48]">
         <button
@@ -189,15 +362,63 @@
       </div>
     </div>
 
-    <!-- Tab Panel: Insert (Header, Footer, Page Numbers, Date) -->
+    <!-- Tab Panel: Insert (Table, Pictures, Shapes, Text Box, Date, Header/Footer, Symbols) -->
     <div data-ribbon-panel="insert" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+      <!-- Table Picker -->
+      <div class="relative">
+        <button id="insert-table-btn" type="button" class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">
+          Table ▾
+        </button>
+        <div id="insert-table-menu" class="hidden absolute left-0 top-8 z-50 p-2.5 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-xl space-y-2 w-52">
+          <div id="insert-table-grid-label" class="text-[11px] font-semibold text-center">Insert Table</div>
+          <div id="insert-table-grid" class="grid grid-cols-10 gap-0.5"></div>
+          <button id="insert-table-custom-btn" type="button" class="w-full py-1 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-[11px] font-medium cursor-pointer">
+            Custom Rows &amp; Columns...
+          </button>
+        </div>
+      </div>
+
+      <button id="insert-picture-btn" type="button" title="Insert Picture (PNG, JPEG, WebP, GIF, SVG)" class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">
+        Pictures
+      </button>
+      <input id="insert-picture-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="hidden" />
+
+      <!-- Shapes Gallery -->
+      <div class="relative">
+        <button id="insert-shape-btn" type="button" class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">
+          Shapes ▾
+        </button>
+        <div id="insert-shape-menu" class="hidden absolute left-0 top-8 z-50 w-48 p-1.5 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-xl grid grid-cols-2 gap-1 text-[11px]">
+          <button type="button" data-shape-kind="line" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">╱ Line</button>
+          <button type="button" data-shape-kind="arrow" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">↗ Arrow</button>
+          <button type="button" data-shape-kind="rectangle" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">▭ Rectangle</button>
+          <button type="button" data-shape-kind="roundedRect" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">▢ Rounded</button>
+          <button type="button" data-shape-kind="ellipse" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">◯ Oval</button>
+          <button type="button" data-shape-kind="triangle" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">△ Triangle</button>
+          <button type="button" data-shape-kind="diamond" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">◇ Diamond</button>
+          <button type="button" data-shape-kind="rightArrow" class="insert-shape-opt px-2 py-1.5 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] text-left cursor-pointer">⇨ Block Arrow</button>
+        </div>
+      </div>
+
+      <button id="insert-textbox-mode-btn" type="button" aria-pressed="false" title="Draw a Text Box by dragging on the page" class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">
+        Draw Text Box
+      </button>
+      <button id="insert-plain-date-btn" type="button" title="Insert today's date as plain text" class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">
+        Date
+      </button>
+      <button id="insert-symbol-btn" type="button" title="Insert scientific &amp; engineering symbols" class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">
+        Ω Symbol
+      </button>
+
+      <div class="h-5 w-px bg-[#E9E5DC] dark:bg-[#343A48]"></div>
+
       <button
         id="editor-insert-header-btn"
         type="button"
         title="Edit page header for the active section"
         class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
       >
-        Edit Header
+        Header
       </button>
       <button
         id="editor-insert-footer-btn"
@@ -205,7 +426,7 @@
         title="Edit page footer for the active section"
         class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
       >
-        Edit Footer
+        Footer
       </button>
 
       <div class="relative">
@@ -286,6 +507,16 @@
           <option value="72">Wide (72 pt)</option>
         </select>
       </div>
+
+      <button
+        id="layout-marquee-btn"
+        type="button"
+        aria-pressed="false"
+        title="Drag a selection box to select multiple objects"
+        class="h-7 px-2.5 rounded-md border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer"
+      >
+        Select Objects
+      </button>
     </div>
 
     <!-- Tab Panel: Contextual Header & Footer -->
@@ -383,6 +614,71 @@
 
     <input id="editor-open-input" type="file" accept="application/pdf,.pdf" class="hidden" />
     <input id="editor-merge-input" type="file" accept="application/pdf,.pdf" class="hidden" />
+    <input id="editor-upload-font-input" type="file" accept=".ttf,.otf,.woff,.woff2" class="hidden" />
+    <input id="pic-replace-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="hidden" />
+
+    <!-- Contextual Tab Panel: Picture Format -->
+    <div data-ribbon-panel="picture" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+      <button id="pic-crop-btn" type="button" aria-pressed="false" class="h-7 px-2.5 rounded border border-[#E9E5DC] dark:border-[#343A48] hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-medium cursor-pointer">Crop</button>
+      <button id="pic-rot-left-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">↺ 90°</button>
+      <button id="pic-rot-right-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">↻ 90°</button>
+      <label class="flex items-center gap-1">W:<input id="pic-width-input" type="number" min="16" max="1200" class="w-16 h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+      <label class="flex items-center gap-1">H:<input id="pic-height-input" type="number" min="16" max="1200" class="w-16 h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+      <label class="inline-flex items-center gap-1 cursor-pointer"><input id="pic-aspect-lock" type="checkbox" checked /><span>Lock ratio</span></label>
+      <button id="pic-replace-btn" type="button" class="h-7 px-2.5 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Replace Picture</button>
+      <div class="h-5 w-px bg-[#E9E5DC] dark:bg-[#343A48]"></div>
+      <button type="button" data-arrange-op="bringToFront" class="arrange-op-btn h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Front</button>
+      <button type="button" data-arrange-op="sendToBack" class="arrange-op-btn h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Back</button>
+      <button type="button" data-arrange-op="bringForward" class="arrange-op-btn h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Forward</button>
+      <button type="button" data-arrange-op="sendBackward" class="arrange-op-btn h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Backward</button>
+    </div>
+
+    <!-- Contextual Tab Panel: Shape Format -->
+    <div data-ribbon-panel="shape" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-2">
+      <label class="inline-flex items-center gap-1 cursor-pointer">Fill:<input id="shape-fill-input" type="color" value="#eef2ff" class="w-6 h-7 p-0 border border-[#E9E5DC] dark:border-[#343A48] rounded bg-transparent cursor-pointer" /></label>
+      <button id="shape-no-fill-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">No Fill</button>
+      <label class="inline-flex items-center gap-1 cursor-pointer">Outline:<input id="shape-stroke-input" type="color" value="#4f46e5" class="w-6 h-7 p-0 border border-[#E9E5DC] dark:border-[#343A48] rounded bg-transparent cursor-pointer" /></label>
+      <label class="inline-flex items-center gap-1">Width:<input id="shape-width-input" type="number" min="0.5" max="16" step="0.5" value="1.5" class="w-14 h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+      <select id="shape-dash-select" aria-label="Dash style" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+        <option value="solid">Solid</option>
+        <option value="dashed">Dashed</option>
+        <option value="dotted">Dotted</option>
+      </select>
+      <label id="shape-start-arrow-wrap" class="hidden inline-flex items-center gap-1 cursor-pointer"><input id="shape-start-arrow" type="checkbox" /><span>Start Arrow</span></label>
+      <label id="shape-end-arrow-wrap" class="hidden inline-flex items-center gap-1 cursor-pointer"><input id="shape-end-arrow" type="checkbox" /><span>End Arrow</span></label>
+      <div class="h-5 w-px bg-[#E9E5DC] dark:bg-[#343A48]"></div>
+      <button type="button" data-arrange-op="bringToFront" class="arrange-op-btn h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Front</button>
+      <button type="button" data-arrange-op="sendToBack" class="arrange-op-btn h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Back</button>
+    </div>
+
+    <!-- Contextual Tab Panel: Table Layout -->
+    <div data-ribbon-panel="table" class="hidden px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-1.5">
+      <button id="tbl-row-above-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">+ Row Above</button>
+      <button id="tbl-row-below-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">+ Row Below</button>
+      <button id="tbl-col-left-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">+ Col Left</button>
+      <button id="tbl-col-right-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">+ Col Right</button>
+      <button id="tbl-del-row-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] text-rose-600 dark:text-rose-400 cursor-pointer">- Row</button>
+      <button id="tbl-del-col-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] text-rose-600 dark:text-rose-400 cursor-pointer">- Col</button>
+      <button id="tbl-del-table-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] text-rose-600 dark:text-rose-400 cursor-pointer">Delete Table</button>
+      <select id="tbl-valign-select" aria-label="Cell vertical align" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+        <option value="top">Top</option>
+        <option value="middle">Middle</option>
+        <option value="bottom">Bottom</option>
+      </select>
+      <select id="tbl-borders-select" aria-label="Table borders" class="h-7 px-1.5 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]">
+        <option value="all">All Borders</option>
+        <option value="outside">Outside Borders</option>
+        <option value="none">No Borders</option>
+      </select>
+      <label class="inline-flex items-center gap-1 cursor-pointer">Shade:<input id="tbl-shading-input" type="color" value="#f8fafc" class="w-6 h-7 p-0 border border-[#E9E5DC] dark:border-[#343A48] rounded bg-transparent cursor-pointer" /></label>
+      <label class="inline-flex items-center gap-1 cursor-pointer"><input id="tbl-bold-header" type="checkbox" /><span>Bold Header</span></label>
+    </div>
+  </div>
+
+  <!-- First-Run Hint -->
+  <div id="editor-first-run-hint" class="hidden shrink-0 px-4 py-1 bg-[#4F46E5]/10 dark:bg-[#A5A0FF]/15 border-b border-[#4F46E5]/20 text-[#4F46E5] dark:text-[#A5A0FF] text-xs flex items-center justify-between gap-2">
+    <span>Tip: Click anywhere on a page to start typing, or paste a screenshot with Ctrl+V.</span>
+    <button id="editor-hint-dismiss-btn" type="button" class="px-2 py-0.5 rounded hover:bg-[#4F46E5]/15 font-semibold cursor-pointer">Got it</button>
   </div>
 
   <!-- Overlap / Collision Warning Banner -->
@@ -468,6 +764,17 @@
 
       <div id="editor-pages-container" class="hidden flex flex-col items-center gap-6 pb-10"></div>
     </div>
+  </div>
+
+  <!-- Mobile Compact Formatting Bar -->
+  <div id="editor-mobile-format-bar" class="sm:hidden shrink-0 border-t border-[#E9E5DC] dark:border-[#343A48] bg-[#FCFBF8] dark:bg-[#242936] px-2 py-1 flex items-center gap-1.5 overflow-x-auto text-xs">
+    <button id="mob-bold-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] font-bold">B</button>
+    <button id="mob-italic-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] italic">I</button>
+    <button id="mob-underline-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] underline">U</button>
+    <input id="mob-size-input" type="number" min="6" max="72" value="12" aria-label="Font size" class="w-12 h-7 px-1 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" />
+    <input id="mob-color-input" type="color" value="#111827" aria-label="Text color" class="w-7 h-7 p-0 rounded border border-[#E9E5DC] dark:border-[#343A48]" />
+    <button id="mob-pic-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48]">+ Picture</button>
+    <button id="mob-tb-btn" type="button" class="h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48]">+ Text</button>
   </div>
 
   <!-- Status Bar -->
@@ -694,6 +1001,75 @@
         <button id="pn-apply-btn" type="submit" class="h-8 px-4 rounded-lg bg-[#4F46E5] hover:bg-[#4338ca] text-white font-semibold cursor-pointer">
           Apply
         </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Floating Mini-Toolbar on Text Selection -->
+<div id="editor-mini-toolbar" class="hidden fixed z-50 px-2 py-1 rounded-lg bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-xl flex items-center gap-1 text-xs">
+  <button id="mini-bold-btn" type="button" class="h-6 w-6 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] font-bold cursor-pointer">B</button>
+  <button id="mini-italic-btn" type="button" class="h-6 w-6 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] italic cursor-pointer">I</button>
+  <button id="mini-underline-btn" type="button" class="h-6 w-6 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] underline cursor-pointer">U</button>
+  <input id="mini-color-input" type="color" value="#111827" aria-label="Mini color" class="w-5 h-6 p-0 border-0 bg-transparent cursor-pointer" />
+  <input id="mini-highlight-input" type="color" value="#fef08a" aria-label="Mini highlight" class="w-5 h-6 p-0 border-0 bg-transparent cursor-pointer" />
+</div>
+
+<!-- Right-Click Context Menu -->
+<div id="editor-context-menu" class="hidden fixed z-50 w-44 py-1 rounded-xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] shadow-xl text-xs">
+  <button type="button" data-ctx-action="cut" class="w-full text-left px-3 py-1.5 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Cut</button>
+  <button type="button" data-ctx-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Copy</button>
+  <button type="button" data-ctx-action="paste" class="w-full text-left px-3 py-1.5 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Paste</button>
+  <hr class="my-1 border-[#E9E5DC] dark:border-[#343A48]" />
+  <button type="button" data-ctx-action="front" class="w-full text-left px-3 py-1.5 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Bring to Front</button>
+  <button type="button" data-ctx-action="back" class="w-full text-left px-3 py-1.5 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Send to Back</button>
+  <button type="button" data-ctx-action="para" class="w-full text-left px-3 py-1.5 hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">Paragraph...</button>
+  <button type="button" data-ctx-action="delete" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 cursor-pointer">Delete</button>
+</div>
+
+<!-- Paragraph Spacing & Indentation Modal -->
+<div id="editor-para-modal" class="hidden fixed inset-0 z-50 bg-[#171923]/60 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] p-5 space-y-4 shadow-xl text-xs">
+    <h2 class="text-base font-semibold">Paragraph</h2>
+    <form id="editor-para-form" class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">Left indent (pt)<input id="para-left-indent" type="number" min="0" max="216" value="0" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+        <label class="block">Right indent (pt)<input id="para-right-indent" type="number" min="0" max="216" value="0" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+        <label class="block">First line (pt)<input id="para-first-indent" type="number" min="-72" max="144" value="0" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+        <label class="block">Line spacing<input id="para-line-spacing" type="number" min="0.8" max="3" step="0.05" value="1.15" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+        <label class="block">Space before (pt)<input id="para-space-before" type="number" min="0" max="72" value="0" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+        <label class="block">Space after (pt)<input id="para-space-after" type="number" min="0" max="72" value="4" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="para-cancel-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Cancel</button>
+        <button type="submit" class="h-8 px-4 rounded-lg bg-[#4F46E5] text-white font-semibold cursor-pointer">Apply</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Symbols Modal -->
+<div id="editor-symbols-modal" class="hidden fixed inset-0 z-50 bg-[#171923]/60 flex items-center justify-center p-4">
+  <div class="w-full max-w-md rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] p-5 space-y-3 shadow-xl text-xs">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold">Insert Symbol</h2>
+      <button id="symbols-close-btn" type="button" class="px-2 py-1 rounded hover:bg-[#F0EEE7] dark:hover:bg-[#2D3342] cursor-pointer">✕</button>
+    </div>
+    <input id="symbols-search-input" type="text" placeholder="Search symbol (e.g. ohm, alpha, arrow, pi)..." class="w-full h-8 px-2.5 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" />
+    <div id="symbols-grid" class="grid grid-cols-8 gap-1.5 max-h-56 overflow-y-auto"></div>
+  </div>
+</div>
+
+<!-- Custom Table Modal -->
+<div id="editor-table-modal" class="hidden fixed inset-0 z-50 bg-[#171923]/60 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs rounded-2xl bg-[#FCFBF8] dark:bg-[#242936] border border-[#E9E5DC] dark:border-[#343A48] p-5 space-y-4 shadow-xl text-xs">
+    <h2 class="text-base font-semibold">Insert Table</h2>
+    <form id="editor-table-form" class="space-y-3">
+      <label class="block">Columns (1–12)<input id="table-cols-input" type="number" min="1" max="12" value="3" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+      <label class="block">Rows (1–30)<input id="table-rows-input" type="number" min="1" max="30" value="3" class="mt-1 w-full h-8 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F7F5EF] dark:bg-[#171923]" /></label>
+      <div class="flex justify-end gap-2">
+        <button id="table-modal-cancel" type="button" class="h-8 px-3 rounded-lg border border-[#E9E5DC] dark:border-[#343A48] cursor-pointer">Cancel</button>
+        <button type="submit" class="h-8 px-4 rounded-lg bg-[#4F46E5] text-white font-semibold cursor-pointer">Insert</button>
       </div>
     </form>
   </div>

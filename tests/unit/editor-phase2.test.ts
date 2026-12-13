@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CURRENT_DOC_VERSION,
   createDocumentFromSource,
   createEmptyDocument,
   migrateDocument,
@@ -382,7 +383,7 @@ describe('Phase 2 Header/Footer Resolver & Section Integrity', () => {
       objects: [],
     };
     const migrated = migrateDocument(legacyRaw as unknown as EditorDocument);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(CURRENT_DOC_VERSION);
     expect(migrated.sections.length).toBe(1);
     expect(migrated.sections[0].header.distanceFromEdge).toBe(24);
     expect(migrated.sections[0].numbering.enabled).toBe(false);

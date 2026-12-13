@@ -1,6 +1,21 @@
-Bundled Editor Fonts (all SIL Open Font License 1.1):
-- Inter (Inter-Regular.ttf) — https://github.com/rsms/inter — SIL OFL 1.1
-- Noto Serif (NotoSerif-Regular.ttf) — https://github.com/google/fonts/tree/main/ofl/notoserif — SIL OFL 1.1
-- JetBrains Mono (JetBrainsMono-Regular.ttf, JetBrainsMono-Bold.ttf) — https://github.com/JetBrains/JetBrainsMono — SIL OFL 1.1
+Bundled Editor Fonts in public/fonts/editor/
 
-Standard PDF fonts (Helvetica, Times-Roman, Courier) are built into pdf-lib and require no external files.
+SIL Open Font License 1.1:
+- Carlito (Carlito-Regular.ttf, Carlito-Bold.ttf, Carlito-Italic.ttf) — Calibri metric-compatible
+- Caladea (Caladea-Regular.ttf, Caladea-Bold.ttf) — Cambria metric-compatible
+- Gelasio (Gelasio-Regular.ttf) — Georgia-compatible
+- Inconsolata (Inconsolata-Regular.ttf) — Consolas-compatible
+- Comic Neue (ComicNeue-Regular.ttf) — Comic Sans MS-compatible
+- Inter (Inter-Regular.ttf)
+- Noto Serif (NotoSerif-Regular.ttf)
+- JetBrains Mono (JetBrainsMono-Regular.ttf, JetBrainsMono-Bold.ttf)
+- Noto Sans Devanagari (NotoSansDevanagari-Regular.ttf) — Devanagari/Hindi script fallback
+- Noto Sans Gujarati (NotoSansGujarati-Regular.ttf) — Gujarati script fallback
+- Noto Sans Symbols 2 (NotoSansSymbols2-Regular.ttf) — Science/Engineering symbol fallback
+
+Apache License 2.0:
+- Tinos (Tinos-Regular.ttf, Tinos-Bold.ttf, Tinos-Italic.ttf) — Times New Roman metric-compatible
+- Arimo (Arimo-Regular.ttf, Arimo-Bold.ttf) — Arial metric-compatible
+- Cousine (Cousine-Regular.ttf, Cousine-Bold.ttf) — Courier New metric-compatible
+
+Standard PDF built-in fonts (Helvetica, Times-Roman, Courier) require no external files.
