@@ -46,11 +46,11 @@ export async function initPdfEditor(): Promise<void> {
   const mergeBtn = getById<HTMLButtonElement>('editor-merge-btn');
   const exportOpenBtn = getById<HTMLButtonElement>('editor-export-open-btn');
   const fullscreenBtn = getById<HTMLButtonElement>('editor-fullscreen-btn');
-  const fullscreenIcon = getById<HTMLElement>('editor-fullscreen-icon');
   const fullscreenLabel = getById<HTMLElement>('editor-fullscreen-label');
   const ribbonCollapseBtn = getById<HTMLButtonElement>('editor-ribbon-collapse-btn');
-  const ribbonWrap = getById<HTMLElement>('editor-ribbon-wrap');
-  const workspaceRoot = getById<HTMLElement>('editor-workspace-root');
+  const ribbonCollapseIcon = getById<HTMLElement>('editor-ribbon-collapse-icon');
+  const ribbonBodyWrap = getById<HTMLElement>('ribbon-body-wrap');
+  const firstRunHintEl = getById<HTMLElement>('editor-first-run-hint');
   const splitOpenBtn = getById<HTMLButtonElement>('editor-split-open-btn');
   const discardBtn = getById<HTMLButtonElement>('editor-discard-btn');
 
@@ -299,6 +299,27 @@ export async function initPdfEditor(): Promise<void> {
     showToast,
   });
 
+  function syncStartupBanners(): void {
+    const isLoading = Boolean(loadingBarWrap && !loadingBarWrap.classList.contains('hidden'));
+    const hasRestore = Boolean(restoreBannerEl && !restoreBannerEl.classList.contains('hidden'));
+    const hintDismissed = localStorage.getItem('sb_editor_hint_dismissed') === '1';
+
+    if (isLoading) {
+      restoreBannerEl?.classList.add('hidden');
+      firstRunHintEl?.classList.add('hidden');
+      return;
+    }
+    if (hasRestore) {
+      firstRunHintEl?.classList.add('hidden');
+      return;
+    }
+    if (!hintDismissed && firstRunHintEl) {
+      firstRunHintEl.classList.remove('hidden');
+    } else {
+      firstRunHintEl?.classList.add('hidden');
+    }
+  }
+
   const objectController = initObjectController({
     stack,
     viewer,
@@ -308,6 +329,8 @@ export async function initPdfEditor(): Promise<void> {
     uploadedFontBuffers,
     showToast,
     switchRibbonTab: (tabName) => hfController?.switchRibbonTab(tabName),
+    onSyncStartupBanners: syncStartupBanners,
+    onMobileOpenPageNumbers: () => hfController?.openPageNumberModal(),
   });
 
   const thumbnails = new ThumbnailSidebar(thumbListEl, {
@@ -786,24 +809,50 @@ export async function initPdfEditor(): Promise<void> {
         stack.reset(existingSession.doc);
         viewer.fitToWidth();
         restoreBannerEl.classList.add('hidden');
+        syncStartupBanners();
         showToast(`Restored "${existingSession.doc.title}".`, 'success');
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Could not restore previous session.';
         showToast(msg, 'error');
         await discardSavedEditorSession();
         restoreBannerEl.classList.add('hidden');
+        syncStartupBanners();
       }
     });
 
     restoreDiscardBtn?.addEventListener('click', async () => {
       await discardSavedEditorSession();
       restoreBannerEl.classList.add('hidden');
+      syncStartupBanners();
       showToast('Previous autosave discarded.', 'info');
     });
   }
+  syncStartupBanners();
 
-  // Global Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z)
+  function toggleRibbonCollapse(): void {
+    if (!ribbonBodyWrap) return;
+    const collapsed = ribbonBodyWrap.classList.toggle('hidden');
+    ribbonCollapseBtn?.setAttribute('aria-expanded', String(!collapsed));
+    ribbonCollapseIcon?.classList.toggle('rotate-180', collapsed);
+    if (ribbonCollapseBtn) {
+      ribbonCollapseBtn.title = collapsed ? 'Expand Ribbon (Ctrl+F1)' : 'Collapse Ribbon (Ctrl+F1)';
+    }
+  }
+
+  ribbonCollapseBtn?.addEventListener('click', toggleRibbonCollapse);
+  document.querySelectorAll('.editor-ribbon-tab').forEach((tab) => {
+    tab.addEventListener('dblclick', toggleRibbonCollapse);
+  });
+
+  // Global Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z, Ctrl+F1)
   document.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key === 'F1') {
+      e.preventDefault();
+      toggleRibbonCollapse();
+      return;
+    }
+
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -815,7 +864,6 @@ export async function initPdfEditor(): Promise<void> {
       return;
     }
 
-    const mod = e.ctrlKey || e.metaKey;
     if (!mod) return;
 
     const key = e.key.toLowerCase();
@@ -829,47 +877,35 @@ export async function initPdfEditor(): Promise<void> {
   });
 
   let isFullscreen = false;
-  function setEditorFullscreen(next: boolean): void {
+  function updateFullscreenButton(next: boolean): void {
     isFullscreen = next;
-    if (workspaceRoot) {
-      workspaceRoot.classList.toggle('fixed', next);
-      workspaceRoot.classList.toggle('inset-0', next);
-      workspaceRoot.classList.toggle('z-[70]', next);
-      workspaceRoot.classList.toggle('h-screen', next);
-      workspaceRoot.classList.toggle('w-screen', next);
-      workspaceRoot.classList.toggle('rounded-none', next);
-      workspaceRoot.classList.toggle('h-[calc(100vh-110px)]', !next);
-      workspaceRoot.classList.toggle('min-h-[680px]', !next);
-      workspaceRoot.classList.toggle('rounded-xl', !next);
-    }
     if (fullscreenBtn) {
       fullscreenBtn.setAttribute('aria-pressed', String(next));
-      fullscreenBtn.title = next ? 'Minimize (Esc)' : 'Fullscreen';
+      fullscreenBtn.title = next ? 'Exit Fullscreen (Esc)' : 'Browser Fullscreen';
     }
-    if (fullscreenIcon) fullscreenIcon.textContent = next ? '🗗' : '⛶';
-    if (fullscreenLabel) fullscreenLabel.textContent = next ? 'Minimize' : 'Fullscreen';
+    if (fullscreenLabel) fullscreenLabel.textContent = next ? 'Exit' : 'Fullscreen';
     if (stack.getDocument().pages.length > 0 && hasLoadedDocument) {
       viewer.fitToWidth();
       updateStatusBar(stack.getDocument());
     }
   }
 
-  fullscreenBtn?.addEventListener('click', () => {
-    setEditorFullscreen(!isFullscreen);
-  });
-
-  ribbonCollapseBtn?.addEventListener('click', () => {
-    if (!ribbonWrap) return;
-    const collapsed = ribbonWrap.classList.toggle('hidden');
-    ribbonCollapseBtn.setAttribute('aria-expanded', String(!collapsed));
-    ribbonCollapseBtn.textContent = collapsed ? '▾' : '▴';
-    ribbonCollapseBtn.title = collapsed ? 'Expand Ribbon' : 'Collapse Ribbon';
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isFullscreen && !hfController?.isEditing()) {
-      setEditorFullscreen(false);
+  fullscreenBtn?.addEventListener('click', async () => {
+    if (!document.fullscreenElement) {
+      try {
+        await document.documentElement.requestFullscreen();
+        updateFullscreenButton(true);
+      } catch {
+        updateFullscreenButton(!isFullscreen);
+      }
+    } else {
+      await document.exitFullscreen().catch(() => {});
+      updateFullscreenButton(false);
     }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    updateFullscreenButton(Boolean(document.fullscreenElement));
   });
 
   document.getElementById('panel-editor')?.setAttribute('data-editor-ready', 'true');

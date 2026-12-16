@@ -30,7 +30,7 @@ async function extractPagesText(filePath: string): Promise<string[]> {
 test('Phase 2 E2E: build 3-section lab manual, export, delete & reorder pages, re-verify', async ({
   page,
 }, testInfo) => {
-  await page.goto('/pdf-tools?tool=editor');
+  await page.goto('/pdf-tools/editor');
   await expect(page.locator('#panel-editor[data-editor-ready="true"]')).toBeVisible({
     timeout: 15_000,
   });

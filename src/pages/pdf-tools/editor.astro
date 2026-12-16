@@ -1,0 +1,17 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PdfEditorWorkspace from '../../components/editor/PdfEditorWorkspace.astro';
+---
+
+<Layout
+  title="PDF Editor | StuddyBuddy PDF Suite"
+  description="Word-inspired browser PDF editor for lab manuals, practical files, and academic documents."
+>
+  <main id="panel-editor" class="h-screen w-screen overflow-hidden flex flex-col bg-[#E5E7EB] dark:bg-[#111827]">
+    <PdfEditorWorkspace />
+  </main>
+</Layout>
+
+<script>
+  void import('../../scripts/editor/editorApp').then(({ initPdfEditor }) => initPdfEditor());
+</script>

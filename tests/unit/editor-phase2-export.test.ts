@@ -189,15 +189,20 @@ describe('Phase 2 Export Pipeline (Headers, Footers, Numbering, Fonts, Images, R
     // Rotate Experiment 3 by 90 degrees
     stack.execute(new RotatePagesCommand([pages[8].id], 90));
 
-    // Load bundled Inter font buffer from disk
+    // Load bundled Inter + Tinos font buffers from disk
     const interPath = path.resolve(process.cwd(), 'public/fonts/editor/Inter-Regular.ttf');
     const interBytes = fs.readFileSync(interPath);
+    const tinosPath = path.resolve(process.cwd(), 'public/fonts/editor/Tinos-Regular.ttf');
+    const tinosBytes = fs.readFileSync(tinosPath);
 
     const { bytes, warnings } = await exportDocumentToPdfWithMeta(
       stack.getDocument(),
       new Map([['src-lab', srcBuf]]),
       {
-        fontBuffers: { 'Inter-Regular.ttf': toArrayBuffer(interBytes) },
+        fontBuffers: {
+          'Inter-Regular.ttf': toArrayBuffer(interBytes),
+          'Tinos-Regular.ttf': toArrayBuffer(tinosBytes),
+        },
         imageBuffers: { 'logo-1': imgAb },
       }
     );
@@ -264,5 +269,48 @@ describe('Phase 2 Export Pipeline (Headers, Footers, Numbering, Fonts, Images, R
     expect(visualToPdfCoords(54, 24, 595, 842, 90)).toEqual({ x: 24, y: 54, angle: 90 });
     expect(visualToPdfCoords(54, 24, 595, 842, 180)).toEqual({ x: 541, y: 24, angle: 180 });
     expect(visualToPdfCoords(54, 24, 595, 842, 270)).toEqual({ x: 571, y: 788, angle: 270 });
+  });
+
+  it('places default header at 36 pt from top edge within 1 pt (WYSIWYG)', async () => {
+    const srcBuf = await buildLabManualFixture([
+      { width: 595.28, height: 841.89, label: 'Body' },
+    ]);
+    const docModel = createDocumentFromSource(
+      { id: 'src-wysiwyg', name: 'wysiwyg.pdf', sizeBytes: srcBuf.byteLength, pageCount: 1 },
+      [{ width: 595.28, height: 841.89, rotation: 0 }]
+    );
+    const stack = new CommandStack(docModel);
+    stack.execute(
+      new SetHeaderFooterContentCommand('sec-default', 'header', 'default', {
+        left: [
+          {
+            type: 'text',
+            runs: [{ ...DEFAULT_TEXT_STYLE, fontFamily: 'Helvetica', fontSize: 10, text: 'Header36pt' }],
+          },
+        ],
+        center: [],
+        right: [],
+      })
+    );
+
+    const { bytes } = await exportDocumentToPdfWithMeta(
+      stack.getDocument(),
+      new Map([['src-wysiwyg', srcBuf]])
+    );
+    const stdFontDir = pathToFileURL(
+      path.resolve(process.cwd(), 'node_modules/pdfjs-dist/standard_fonts')
+    ).href.replace(/\/?$/, '/');
+    const task = pdfjsLib.getDocument({ data: bytes.slice(0), standardFontDataUrl: stdFontDir });
+    const pdf = await task.promise;
+    const pg = await pdf.getPage(1);
+    const tc = await pg.getTextContent();
+    const hdrItem = tc.items.find((it) => 'str' in it && it.str.includes('Header36pt'));
+    expect(hdrItem).toBeDefined();
+    if (hdrItem && 'transform' in hdrItem) {
+      // Baseline is at distanceFromEdge (36) + fontSize (10) = 46 pt from top -> 841.89 - 46 = 795.89
+      const distFromTop = 841.89 - hdrItem.transform[5] - 10;
+      expect(Math.abs(distFromTop - 36)).toBeLessThanOrEqual(1);
+    }
+    await task.destroy();
   });
 });

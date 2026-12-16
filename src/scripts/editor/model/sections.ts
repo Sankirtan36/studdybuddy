@@ -10,16 +10,16 @@ import type {
 } from './types';
 
 export const DEFAULT_MARGINS: PageMargins = {
-  top: 54,
-  bottom: 54,
-  left: 54,
-  right: 54,
+  top: 72,
+  bottom: 72,
+  left: 72,
+  right: 72,
 };
 
-export const DEFAULT_HF_DISTANCE = 24; // pt from edge
+export const DEFAULT_HF_DISTANCE = 36; // 0.5 in from edge
 
 export const DEFAULT_TEXT_STYLE: TextRunStyle = {
-  fontFamily: 'Helvetica',
+  fontFamily: 'Times New Roman',
   fontSize: 10,
   bold: false,
   italic: false,

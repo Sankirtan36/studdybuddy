@@ -25,7 +25,7 @@ async function extractPdfText(filePath: string): Promise<string> {
 test('Phase 3 E2E: click-and-type, auto-remove empty, image, 3x3 table with Tab, arrow, export & verify', async ({
   page,
 }, testInfo) => {
-  await page.goto('/pdf-tools?tool=editor');
+  await page.goto('/pdf-tools/editor');
   await expect(page.locator('#panel-editor[data-editor-ready="true"]')).toBeVisible({
     timeout: 15_000,
   });
@@ -38,14 +38,14 @@ test('Phase 3 E2E: click-and-type, auto-remove empty, image, 3x3 table with Tab,
   const pageSlot = page.locator('#editor-pages-container > div').first();
   const box = await pageSlot.boundingBox();
   expect(box).not.toBeNull();
-  await page.mouse.click(box!.x + 120, box!.y + 120);
+  await page.mouse.click(box!.x + 160, box!.y + 200);
   await expect(page.locator('[data-textbox-editor]')).toHaveCount(1);
   // Click in header margin to blur without typing
-  await page.mouse.click(box!.x + 120, box!.y + 15);
+  await page.mouse.click(box!.x + 160, box!.y + 25);
   await expect(page.locator('[data-textbox-editor]')).toHaveCount(0);
 
   // Click on blank spot again and type lab manual heading
-  await page.mouse.click(box!.x + 100, box!.y + 120);
+  await page.mouse.click(box!.x + 160, box!.y + 200);
   const tb = page.locator('[data-textbox-editor]').first();
   await expect(tb).toBeVisible();
   await tb.type('Operating Systems Lab Manual');

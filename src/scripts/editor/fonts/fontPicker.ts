@@ -265,6 +265,11 @@ export function createFontPicker(opts: FontPickerOptions): {
   function open(): void {
     if (isOpen) return;
     isOpen = true;
+    const rect = inputEl.getBoundingClientRect();
+    dropdownEl.style.position = 'fixed';
+    dropdownEl.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 300))}px`;
+    dropdownEl.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 340)}px`;
+    dropdownEl.style.zIndex = '90';
     dropdownEl.classList.remove('hidden');
     searchQuery = '';
     searchInput.value = '';

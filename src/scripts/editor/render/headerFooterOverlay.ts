@@ -156,10 +156,10 @@ export function renderPageHFOverlay(
 
     if (kind === 'header') {
       band.style.top = `${layout.headerTopY * scale}px`;
-      band.style.minHeight = `${Math.max(20, (layout.margins.top - layout.headerTopY) * scale)}px`;
+      band.style.minHeight = `${Math.max(36 * scale, (layout.margins.top - layout.headerTopY) * scale)}px`;
     } else {
       band.style.bottom = `${layout.footerBottomY * scale}px`;
-      band.style.minHeight = `${Math.max(20, (layout.margins.bottom - layout.footerBottomY) * scale)}px`;
+      band.style.minHeight = `${Math.max(36 * scale, (layout.margins.bottom - layout.footerBottomY) * scale)}px`;
     }
 
     const isActiveBand = isEditingThisPage && editState?.kind === kind;
@@ -169,7 +169,7 @@ export function renderPageHFOverlay(
         ? isActiveBand
           ? 'border border-dashed border-[#4F46E5] bg-[#4F46E5]/[0.04]'
           : 'border border-dashed border-[#656873]/35 hover:border-[#4F46E5]/60'
-        : 'border border-transparent hover:border-[#4F46E5]/25',
+        : 'border border-dashed border-transparent hover:border-[#4F46E5]/40',
     ].join(' ');
 
     if (isActiveBand) {
@@ -205,6 +205,7 @@ export function renderPageHFOverlay(
         callbacks.getImageObjectUrl
       );
 
+      zoneEl.style.minHeight = `${36 * scale}px`;
       if (isEditing) {
         zoneEl.classList.add(
           'cursor-text',

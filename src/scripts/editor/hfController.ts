@@ -32,6 +32,7 @@ import {
   SetSectionMarginsCommand,
 } from './commands/sectionCommands';
 import type { PdfViewer } from './render/pdfViewer';
+import { createFontPicker } from './fonts/fontPicker';
 
 function getById<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -51,6 +52,7 @@ export interface HFControllerHandle {
   exitEditMode: () => void;
   isEditing: () => boolean;
   switchRibbonTab: (tabName: string) => void;
+  openPageNumberModal: () => void;
   syncFromDocument: (doc: EditorDocument) => void;
   updateStatusBarSection: (doc: EditorDocument) => void;
 }
@@ -93,7 +95,9 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
 
   const hfZoneBtns = document.querySelectorAll<HTMLButtonElement>('.hf-zone-btn');
   const hfZoneTextInput = getById<HTMLInputElement>('hf-zone-text-input');
-  const hfFontFamily = getById<HTMLSelectElement>('hf-font-family');
+  const hfFontInput = getById<HTMLInputElement>('hf-font-input');
+  const hfFontToggle = getById<HTMLButtonElement>('hf-font-toggle');
+  const hfFontDropdown = getById<HTMLElement>('hf-font-dropdown');
   const hfFontSize = getById<HTMLInputElement>('hf-font-size');
   const hfBoldBtn = getById<HTMLButtonElement>('hf-bold-btn');
   const hfItalicBtn = getById<HTMLButtonElement>('hf-italic-btn');
@@ -185,6 +189,22 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     return { pageId: targetPid, info: map.get(targetPid) ?? null };
   }
 
+  let hfFontPicker: ReturnType<typeof createFontPicker> | null = null;
+  if (hfFontInput && hfFontToggle && hfFontDropdown) {
+    hfFontPicker = createFontPicker({
+      inputEl: hfFontInput,
+      toggleBtn: hfFontToggle,
+      dropdownEl: hfFontDropdown,
+      getDocumentFonts: () => [stack.getDocument().defaultTextStyle.fontFamily],
+      getRecentFonts: () => ['Times New Roman', 'Calibri', 'Arial', 'Courier New'],
+      getUploadedFonts: () =>
+        Object.values(stack.getDocument().uploadedFonts ?? {}).map((u) => u.family),
+      onSelectFont: (fam) => applyStyleChange({ fontFamily: fam }),
+      onUploadFontClick: () => getById<HTMLInputElement>('editor-upload-font-input')?.click(),
+      onNotify: showToast,
+    });
+  }
+
   function syncFormattingButtons(): void {
     const toggleBtn = (btn: HTMLButtonElement | null, active: boolean) => {
       if (!btn) return;
@@ -196,7 +216,7 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     toggleBtn(hfItalicBtn, currentStyle.italic);
     toggleBtn(hfUnderlineBtn, currentStyle.underline);
     toggleBtn(hfStrikeBtn, currentStyle.strike);
-    if (hfFontFamily) hfFontFamily.value = currentStyle.fontFamily;
+    hfFontPicker?.setCurrentFont(currentStyle.fontFamily);
     if (hfFontSize) hfFontSize.value = String(currentStyle.fontSize);
     if (hfColorInput) hfColorInput.value = currentStyle.color;
   }
@@ -297,7 +317,7 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     editingState.active = false;
     hfRibbonTab?.classList.add('hidden');
     hfContextBadge?.classList.add('hidden');
-    switchRibbonTab('pages');
+    switchRibbonTab('home');
     viewer.setHFEditState(null);
   }
 
@@ -387,7 +407,6 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     }, false);
   }
 
-  hfFontFamily?.addEventListener('change', () => applyStyleChange({ fontFamily: hfFontFamily.value }));
   hfFontSize?.addEventListener('change', () => {
     const parsed = parseInt(hfFontSize.value, 10);
     if (isNaN(parsed) || parsed < 6 || parsed > 28) {
@@ -581,6 +600,11 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
   pnGalleryBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
     const isHidden = pnGalleryMenu?.classList.contains('hidden');
+    if (isHidden && pnGalleryMenu) {
+      const r = pnGalleryBtn.getBoundingClientRect();
+      pnGalleryMenu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 230))}px`;
+      pnGalleryMenu.style.top = `${r.bottom + 4}px`;
+    }
     pnGalleryMenu?.classList.toggle('hidden', !isHidden);
     pnGalleryBtn.setAttribute('aria-expanded', String(Boolean(isHidden)));
   });
@@ -756,9 +780,9 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     );
   });
 
-  // Escape exits Header & Footer edit mode
+  // Escape exits Header & Footer edit mode (unless already handled by a dropdown/picker)
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && editingState.active) {
+    if (e.key === 'Escape' && !e.defaultPrevented && editingState.active) {
       exitEditMode();
     }
   });
@@ -768,6 +792,7 @@ export function initHeaderFooterController(opts: HFControllerOptions): HFControl
     exitEditMode,
     isEditing: () => editingState.active,
     switchRibbonTab,
+    openPageNumberModal: openPNModal,
     syncFromDocument: (doc: EditorDocument) => {
       syncEditPanelFromDoc(doc);
       updateStatusBarSection(doc);

@@ -385,7 +385,7 @@ describe('Phase 2 Header/Footer Resolver & Section Integrity', () => {
     const migrated = migrateDocument(legacyRaw as unknown as EditorDocument);
     expect(migrated.version).toBe(CURRENT_DOC_VERSION);
     expect(migrated.sections.length).toBe(1);
-    expect(migrated.sections[0].header.distanceFromEdge).toBe(24);
+    expect(migrated.sections[0].header.distanceFromEdge).toBe(36);
     expect(migrated.sections[0].numbering.enabled).toBe(false);
     expect(migrated.assets).toEqual({});
   });

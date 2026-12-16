@@ -116,6 +116,8 @@ export interface ObjectControllerOptions {
   uploadedFontBuffers: Map<string, ArrayBuffer>;
   showToast: (msg: string, kind?: 'info' | 'success' | 'error') => void;
   switchRibbonTab: (tabName: string) => void;
+  onSyncStartupBanners?: () => void;
+  onMobileOpenPageNumbers?: () => void;
 }
 
 export function initObjectController(opts: ObjectControllerOptions): {
@@ -130,6 +132,8 @@ export function initObjectController(opts: ObjectControllerOptions): {
     uploadedFontBuffers,
     showToast,
     switchRibbonTab,
+    onSyncStartupBanners,
+    onMobileOpenPageNumbers,
   } = opts;
 
   const selectedIds = new Set<string>();
@@ -262,14 +266,124 @@ export function initObjectController(opts: ObjectControllerOptions): {
   const mobColorInput = getById<HTMLInputElement>('mob-color-input');
   const mobPicBtn = getById<HTMLButtonElement>('mob-pic-btn');
   const mobTbBtn = getById<HTMLButtonElement>('mob-tb-btn');
+  const mobMenuBtn = getById<HTMLButtonElement>('mob-menu-btn');
+  const mobActionsMenu = getById<HTMLElement>('mob-actions-menu');
+  const mobOpenPdfBtn = getById<HTMLButtonElement>('mob-open-pdf-btn');
+  const mobBlankPageBtn = getById<HTMLButtonElement>('mob-blank-page-btn');
+  const mobPnBtn = getById<HTMLButtonElement>('mob-pn-btn');
 
-  // First-run hint
-  if (firstRunHint && localStorage.getItem('sb_editor_hint_dismissed') !== '1') {
-    firstRunHint.classList.remove('hidden');
-  }
+  const homeFontMoreBtn = getById<HTMLButtonElement>('home-font-more-btn');
+  const homeFontMoreMenu = getById<HTMLElement>('home-font-more-menu');
+
+  // First-run hint dismiss (visibility managed by syncStartupBanners in editorApp)
   hintDismissBtn?.addEventListener('click', () => {
     firstRunHint?.classList.add('hidden');
     localStorage.setItem('sb_editor_hint_dismissed', '1');
+    onSyncStartupBanners?.();
+  });
+
+  // Font "More" dropdown (Set as Default)
+  homeFontMoreBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!homeFontMoreMenu) return;
+    const isHidden = homeFontMoreMenu.classList.contains('hidden');
+    if (isHidden) {
+      const r = homeFontMoreBtn.getBoundingClientRect();
+      homeFontMoreMenu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 200))}px`;
+      homeFontMoreMenu.style.top = `${r.bottom + 4}px`;
+    }
+    homeFontMoreMenu.classList.toggle('hidden', !isHidden);
+  });
+  document.addEventListener('click', () => homeFontMoreMenu?.classList.add('hidden'));
+
+  // Mobile Insert / Pages menu
+  mobMenuBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    mobActionsMenu?.classList.toggle('hidden');
+  });
+  document.addEventListener('click', () => mobActionsMenu?.classList.add('hidden'));
+  mobOpenPdfBtn?.addEventListener('click', () => {
+    mobActionsMenu?.classList.add('hidden');
+    getById<HTMLInputElement>('editor-open-input')?.click();
+  });
+  mobBlankPageBtn?.addEventListener('click', () => {
+    mobActionsMenu?.classList.add('hidden');
+    getById<HTMLButtonElement>('editor-add-blank-btn')?.click();
+  });
+  mobPnBtn?.addEventListener('click', () => {
+    mobActionsMenu?.classList.add('hidden');
+    onMobileOpenPageNumbers?.();
+  });
+
+  // Priority-based ResizeObserver group collapsing for Home ribbon (zero horizontal scrollbar)
+  const homePanel = document.querySelector<HTMLElement>('[data-ribbon-panel="home"]');
+  const collapsedContainer = getById<HTMLElement>('home-collapsed-groups');
+  const groupPopover = getById<HTMLElement>('ribbon-group-popover');
+  let activePopoverGroup: HTMLElement | null = null;
+
+  function restorePopoverGroup(): void {
+    if (!activePopoverGroup || !homePanel || !collapsedContainer) return;
+    activePopoverGroup.classList.remove('hidden');
+    homePanel.insertBefore(activePopoverGroup, collapsedContainer);
+    activePopoverGroup = null;
+    groupPopover?.classList.add('hidden');
+  }
+
+  function layoutHomeRibbonGroups(): void {
+    if (!homePanel || !collapsedContainer || homePanel.classList.contains('hidden')) return;
+    restorePopoverGroup();
+    const groups = Array.from(homePanel.querySelectorAll<HTMLElement>('[data-ribbon-group]'));
+    groups.forEach((g) => g.classList.remove('hidden'));
+    collapsedContainer.innerHTML = '';
+
+    const avail = homePanel.clientWidth;
+    if (avail <= 0) return;
+
+    // Sort by ascending priority (1 = Styles collapses first, 4 = Font collapses last)
+    const byPriority = [...groups].sort(
+      (a, b) => Number(a.dataset.priority || 9) - Number(b.dataset.priority || 9)
+    );
+
+    const collapsedGroups: HTMLElement[] = [];
+    while (homePanel.scrollWidth > avail + 2 && byPriority.length > 0) {
+      const nextToHide = byPriority.shift()!;
+      nextToHide.classList.add('hidden');
+      collapsedGroups.push(nextToHide);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className =
+        'h-7 px-2 rounded border border-[#E9E5DC] dark:border-[#343A48] bg-[#F0EEE7] dark:bg-[#2B3140] text-xs font-medium cursor-pointer shrink-0';
+      btn.textContent = `${nextToHide.dataset.groupLabel || 'More'} ▾`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!groupPopover) return;
+        if (activePopoverGroup === nextToHide && !groupPopover.classList.contains('hidden')) {
+          restorePopoverGroup();
+          return;
+        }
+        restorePopoverGroup();
+        activePopoverGroup = nextToHide;
+        nextToHide.classList.remove('hidden');
+        groupPopover.innerHTML = '';
+        groupPopover.appendChild(nextToHide);
+        const r = btn.getBoundingClientRect();
+        groupPopover.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 320))}px`;
+        groupPopover.style.top = `${r.bottom + 4}px`;
+        groupPopover.classList.remove('hidden');
+      });
+      collapsedContainer.appendChild(btn);
+    }
+  }
+
+  if (homePanel && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => layoutHomeRibbonGroups());
+    ro.observe(homePanel);
+  }
+  document.addEventListener('click', (e) => {
+    if (groupPopover && !groupPopover.contains(e.target as Node)) {
+      restorePopoverGroup();
+    }
   });
 
   function recordRecentFont(family: string): void {
@@ -925,6 +1039,11 @@ export function initObjectController(opts: ObjectControllerOptions): {
   // Insert Shapes & Lines
   insertShapeBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (insertShapeMenu) {
+      const r = insertShapeBtn.getBoundingClientRect();
+      insertShapeMenu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 200))}px`;
+      insertShapeMenu.style.top = `${r.bottom + 4}px`;
+    }
     insertShapeMenu?.classList.toggle('hidden');
   });
   document.addEventListener('click', () => insertShapeMenu?.classList.add('hidden'));
@@ -1096,6 +1215,11 @@ export function initObjectController(opts: ObjectControllerOptions): {
 
   insertTableBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (insertTableMenu) {
+      const r = insertTableBtn.getBoundingClientRect();
+      insertTableMenu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 220))}px`;
+      insertTableMenu.style.top = `${r.bottom + 4}px`;
+    }
     insertTableMenu?.classList.toggle('hidden');
   });
   document.addEventListener('click', () => insertTableMenu?.classList.add('hidden'));
@@ -1384,7 +1508,16 @@ export function initObjectController(opts: ObjectControllerOptions): {
       ids.forEach((id) => selectedIds.add(id));
       if (ids.length === 0) {
         editingTextBoxId = null;
+        editingTableCell = null;
         cropObjectId = null;
+        switchRibbonTab('home');
+      } else {
+        const doc = stack.getDocument();
+        const primary = doc.objects.find((o) => selectedIds.has(o.id));
+        if (primary?.type === 'image') switchRibbonTab('picture');
+        else if (primary?.type === 'shape' || primary?.type === 'line') switchRibbonTab('shape');
+        else if (primary?.type === 'table') switchRibbonTab('table');
+        else if (primary?.type === 'textbox') switchRibbonTab('home');
       }
       syncToolbarState(stack.getDocument());
       viewer.refreshObjectLayers();
